@@ -1,3 +1,11 @@
+import sudoku from "../../public/sudoku.png";
+import plinko from "../../public/plinko.png";
+import snake from "../../public/snake.png";
+import minesweeper from "../../public/minesweeper.png";
+import memorymatch from "../../public/memory-match.png";
+import tictactoe from "../../public/tic-tac-toe.png";
+import type { StaticImageData } from "next/image";
+
 export type GameType =
   | "plinko"
   | "sudoku"
@@ -10,6 +18,7 @@ export interface GameMeta {
   /** URL slug under /arcade/<slug> */
   id: GameType;
   name: string;
+  image: StaticImageData;
   tagline: string;
   description: string;
   difficulty: "Easy" | "Medium" | "Hard";
@@ -26,9 +35,9 @@ export interface GameMeta {
  * (Easy = emerald, Medium = amber, Hard = red), rendered rounded-full.
  */
 export const DIFFICULTY_STYLES: Record<GameMeta["difficulty"], string> = {
-  Hard: "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20",
-  Medium: "bg-white/[0.04] text-zinc-300 border border-white/[0.08]",
-  Easy: "bg-emerald-500/[0.06] text-emerald-400 border border-emerald-500/15",
+  Hard:   "bg-rose-500/15 text-rose-300 border border-rose-500/30",
+  Medium: "bg-amber-500/15 text-amber-300 border border-amber-500/30",
+  Easy:   "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
 };
 
 /**
@@ -40,6 +49,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   plinko: {
     id: "plinko",
     name: "Plinko",
+    image: plinko,
     tagline: "Drop. Bounce. Multiply.",
     description: "Drop the ball through neon pegs and chase the 10x jackpot slot.",
     difficulty: "Hard",
@@ -50,8 +60,9 @@ export const GAMES: Record<GameType, GameMeta> = {
   sudoku: {
     id: "sudoku",
     name: "Sudoku",
+    image: sudoku,
     tagline: "The classic 9x9 puzzle",
-    description: "Fill the grid with logic — no math, no guessing, pure focus.",
+    description: "Fill the grid with logic no math, no guessing, pure focus.",
     difficulty: "Medium",
     costPerTurn: 1,
     accent: "#39d98a",
@@ -60,6 +71,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   tictactoe: {
     id: "tictactoe",
     name: "Tic-Tac-Toe",
+    image: tictactoe,
     tagline: "Beat the bot, take the pot",
     description: "Three in a row against a sharp AI opponent. Draw = refund.",
     difficulty: "Easy",
@@ -70,8 +82,9 @@ export const GAMES: Record<GameType, GameMeta> = {
   snake: {
     id: "snake",
     name: "Snake",
+    image: snake,
     tagline: "Eat, grow, survive",
-    description: "Apples keep coming until you crash — or cover the whole board.",
+    description: "Apples keep coming until you crash or cover the whole board.",
     difficulty: "Medium",
     costPerTurn: 1,
     accent: "#82f5b0",
@@ -80,6 +93,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   memory: {
     id: "memory",
     name: "Memory Match",
+    image: memorymatch,
     tagline: "Flip. Remember. Win.",
     description: "Match every neon pair in as few moves as you can.",
     difficulty: "Easy",
@@ -90,6 +104,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   minesweeper: {
     id: "minesweeper",
     name: "Minesweeper",
+    image: minesweeper,
     tagline: "Gems or boom?",
     description: "Uncover gems, dodge the mines, cash out any time.",
     difficulty: "Hard",
