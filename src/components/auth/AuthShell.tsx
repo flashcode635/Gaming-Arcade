@@ -14,7 +14,7 @@ import { GAMES, GAME_ORDER } from '@/lib/games';
  */
 export default function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex items-stretch">
+    <div className="max-h-screen flex items-stretch">
       {/* ------------------------- brand panel (left) ------------------------- */}
       <aside className="hidden lg:flex w-[46%] xl:w-[42%] flex-col justify-between p-10 border-r border-green-500/15 relative overflow-hidden">
         {/* ambient glows */}
@@ -23,9 +23,9 @@ export default function AuthShell({ children }: { children: ReactNode }) {
 
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 group">
-            <span className="w-11 h-11 rounded-xl bg-linear-to-br from-green-500 to-emerald-700 flex items-center justify-center text-black font-black text-lg neon-glow">
+            {/* <span className="w-11 h-11 rounded-xl bg-linear-to-br from-green-500 to-emerald-700 flex items-center justify-center text-black font-black text-lg neon-glow">
               N
-            </span>
+            </span> */}
             <span className="font-display font-bold text-2xl uppercase tracking-widest">
               <span className="neon-text text-white">Neon</span>{' '}
               <span className="neon-text-cyan text-white">Arcade</span>
@@ -44,7 +44,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         {/* game preview grid */}
-        <div className="relative z-10 grid grid-cols-2 gap-3 my-8">
+        {/* <div className="relative z-10 grid grid-cols-2 gap-3 my-8">
           {GAME_ORDER.map((id) => {
             const game = GAMES[id];
             const Icon = GAME_ICONS[id];
@@ -66,16 +66,16 @@ export default function AuthShell({ children }: { children: ReactNode }) {
               </div>
             );
           })}
-        </div>
+        </div> */}
 
-        <div className="relative z-10 flex items-center gap-3 flex-wrap">
+        {/* <div className="relative z-10 flex items-center gap-3 flex-wrap">
           <span className="px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-mono font-semibold">
             $100 free coins on sign-up
           </span>
           <span className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono font-semibold">
             Guest trial — $50 to play
           </span>
-        </div>
+        </div> */}
       </aside>
 
       {/* ------------------------- form panel (right) ------------------------- */}

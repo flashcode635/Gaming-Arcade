@@ -321,20 +321,20 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
           className="w-full flex items-center justify-center gap-2 border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 font-semibold py-3 rounded-xl hover:bg-cyan-500/20 transition-colors"
         >
           Play as guest
-          {isAuthLoaded && (
+          {/* {isAuthLoaded && (
             <span className="text-cyan-400/80 font-mono text-xs">(${balance.toFixed(0)} trial)</span>
-          )}
+          )} */}
         </Link>
 
-        <p className="text-zinc-600 text-[11px] text-center mt-5 leading-relaxed">
+        {/* <p className="text-zinc-600 text-[11px] text-center mt-5 leading-relaxed">
           Accounts live in MongoDB, your wallet in IndexedDB. By continuing you
           accept the house rules: play fair, have fun.
-        </p>
+        </p> */}
       </div>
 
       <p className="text-zinc-600 text-xs text-center mt-4">
         <Link href="/" className="text-cyan-400 hover:text-cyan-300">
-          ← Back to neonarcade.app
+          ← Back to home 
         </Link>
       </p>
     </div>

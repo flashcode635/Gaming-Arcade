@@ -50,8 +50,7 @@ export const TopBar = () => {
         <span className="truncate text-[13px] text-zinc-500 transition-colors group-hover:text-zinc-300">
           Search games…
         </span>
-        <kbd className="ml-auto hidden shrink-0 items-center rounded-md border
-         border-white/8 bg-white/3 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 lg:inline-flex">
+        <kbd className="ml-auto hidden shrink-0 items-center rounded-md  px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 lg:inline-flex">
           Ctrl K
         </kbd>
       </button>
@@ -66,8 +65,7 @@ export const TopBar = () => {
 
       {/* wallet + account */}
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-        <div className="flex items-center gap-2 rounded-lg border
-         border-white/[0.07] bg-white/2.5 px-2.5 py-1.5">
+        <div className="flex items-center gap-2 rounded-lg  px-2.5 py-1.5">
           <span className="hidden font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500 sm:block">
             Wallet
           </span>

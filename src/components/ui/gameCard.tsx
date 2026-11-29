@@ -2,20 +2,20 @@ import Image from "next/image";
 import Link from "next/link";
 import type { GameMeta } from "../../lib/games";
 import { DIFFICULTY_STYLES, GAMES } from "../../lib/games";
-export default function GameCard({ game,id }: { game: GameMeta, id: string }) {
+export default function GameCard({ game,id, locked }: { game: GameMeta, id: string, locked?: boolean }) {
 
 return (
-              <div className="mt-5">
+        <div className="mt-5">
                         
-                             <Link
-                               key={id}
-                               href={`/arcade/${id}`}
-                            //    aria-disabled={locked}
-                            //    tabIndex={locked ? -1 : undefined}
-                            //    onClick={(event) => {
-                            //      if (locked) event.preventDefault();
-                            //    }}
-                className="group relative flex h-full flex-col bg-dark-card/60 border
+            <Link
+            key={id}
+            href={`/arcade/${id}`}
+            aria-disabled={locked}
+            tabIndex={locked ? -1 : undefined}
+            onClick={(event) => {
+                if (locked) event.preventDefault();
+            }} 
+                className="group relative backdrop-blur-xs flex h-full flex-col bg-dark-bg/50 border
                 border-white/10 rounded-2xl p-5 sm:p-6 card-hover overflow-hidden"
               >
                 {/* image */}
@@ -23,7 +23,7 @@ return (
                   <Image
                     src={game.image}
                     alt={game.name}
-                    className="object-cover object-[10%_center] opacity-15 group-hover:opacity-25 transition-opacity"
+                    className="object-cover object-[10%_center] opacity-38 group-hover:opacity-49 transition-opacity"
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16.5vw"
                   />

@@ -7,7 +7,7 @@ import { useGameCurrency } from '@/context/GameCurrencyContext';
 import { TopBar } from '@/components/core/topBar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDelayedTrue } from '@/hooks/useDelayedTrue';
-
+import GameCard from '@/components/ui/gameCard';
 const ArrowIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
     <path
@@ -110,20 +110,20 @@ export default function ArcadeHub() {
         {/* ------------------------------- hero ------------------------------ */}
         <section>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-emerald-400">
-                Neon Arcade <span className="text-zinc-700">/</span> Player lobby
+            <div className="min-w-0 w-fit ">
+              <p className="font-mono backdrop-blur-[1px]  text-[10px] uppercase tracking-[0.26em] text-emerald-400">
+               {/* Player lobby <span className="text-zinc-700">/</span> Player lobby */}
               </p>
-              <h1 className="mt-3 font-display text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl xl:text-6xl">
+              <h1 className="mt-3 backdrop-blur-xs font-display text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl xl:text-6xl">
                 Choose your <span className="text-emerald-100 neon-text">game.</span>
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-500 sm:text-base">
-                Six quick cabinets, one shared wallet. Every round costs $1 — win it back, then take
+              {/* <p className="mt-3 backdrop-blur-xs max-w-xl text-sm leading-relaxed text-zinc-500 sm:text-base">
+                Six quick cabinets, one shared wallet. Every round costs $1 : win it back, then take
                 the next one.
-              </p>
+              </p> */}
             </div>
 
-            <dl className="grid w-full max-w-md shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-white/6 bg-white/2 lg:w-auto">
+            <dl className="grid w-full backdrop-blur-xs max-w-md shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-white/6 bg-white/2 lg:w-auto">
               {[
                 { label: 'Cabinets', value: '06' },
                 { label: 'Per play', value: '$1' },
@@ -145,7 +145,8 @@ export default function ArcadeHub() {
           </div>
 
           {/* player / wallet strip */}
-          <aside className="arcade-player-card relative mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-2xl px-4 py-4 sm:px-5">
+          {!isSignedIn && (
+            <aside className="arcade-player-card relative mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-2xl px-4 py-4 sm:px-5">
             <div className="pointer-events-none absolute -right-16 -top-24 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl" />
 
             <div className="relative flex min-w-0 flex-1 items-center gap-3 sm:flex-none">
@@ -217,21 +218,22 @@ export default function ArcadeHub() {
                   : 'Trial credits used up — sign up for a fresh $100.'}
               </p>
             )}
-          </aside>
+            </aside>
+          )}
         </section>
 
         {/* ----------------------------- cabinets ---------------------------- */}
         <section id="cabinets" className="mt-10 scroll-mt-24 sm:mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/6 pb-4">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-500">
+              <p className="font-mono max-w-fit backdrop-blur-xs text-[10px] uppercase tracking-[0.24em] text-zinc-300">
                 The floor
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              <h2 className="mt-1.5 font-display text-xl max-w-fit backdrop-blur-xs font-semibold tracking-tight text-white sm:text-2xl">
                 All cabinets
               </h2>
             </div>
-            <p className="font-mono text-[11px] text-zinc-500">
+            <p className="max-w-fit backdrop-blur-xs font-mono text-[11px] text-zinc-500">
               06 games <span className="px-1 text-zinc-700">·</span> $1 entry
             </p>
           </div>
@@ -243,79 +245,80 @@ export default function ArcadeHub() {
               const locked = balance < game.costPerTurn;
 
               return (
-                <Link
-                  key={id}
-                  href={`/arcade/${id}`}
-                  aria-disabled={locked}
-                  tabIndex={locked ? -1 : undefined}
-                  onClick={(event) => {
-                    if (locked) event.preventDefault();
-                  }}
-                  className={`group arcade-game-card relative flex flex-col overflow-hidden rounded-2xl border p-5 transition-all duration-300 sm:p-6 ${
-                    locked
-                      ? 'cursor-not-allowed opacity-45'
-                      : 'hover:-translate-y-0.5'
-                  }`}
-                >
-                  <span
-                    className="absolute inset-x-0 top-0 h-px opacity-70"
-                    style={{
-                      background: `linear-gradient(90deg, transparent, ${game.accent}, transparent)`,
-                    }}
-                  />
-                  <span
-                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                    style={{
-                      background: `radial-gradient(420px circle at 15% 0%, ${game.accent}12, transparent 65%)`,
-                    }}
-                  />
+                // <Link
+                //   key={id}
+                //   href={`/arcade/${id}`}
+                //   aria-disabled={locked}
+                //   tabIndex={locked ? -1 : undefined}
+                //   onClick={(event) => {
+                //     if (locked) event.preventDefault();
+                //   }}
+                //   className={`group arcade-game-card relative flex flex-col overflow-hidden rounded-2xl border p-5 transition-all duration-300 sm:p-6 ${
+                //     locked
+                //       ? 'cursor-not-allowed opacity-45'
+                //       : 'hover:-translate-y-0.5'
+                //   }`}
+                // >
+                //   <span
+                //     className="absolute inset-x-0 top-0 h-px opacity-70"
+                //     style={{
+                //       background: `linear-gradient(90deg, transparent, ${game.accent}, transparent)`,
+                //     }}
+                //   />
+                //   <span
+                //     className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                //     style={{
+                //       background: `radial-gradient(420px circle at 15% 0%, ${game.accent}12, transparent 65%)`,
+                //     }}
+                //   />
 
-                  <div className="relative flex items-start justify-between gap-3">
-                    <span
-                      className="arcade-icon-tile flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
-                      style={{
-                        background: `${game.accent}18`,
-                        color: game.accent,
-                        boxShadow: `inset 0 0 0 1px ${game.accent}2e`,
-                      }}
-                    >
-                      <Icon className="h-6 w-6" />
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${DIFFICULTY_STYLES[game.difficulty]}`}
-                    >
-                      {game.difficulty}
-                    </span>
-                  </div>
+                //   <div className="relative flex items-start justify-between gap-3">
+                //     <span
+                //       className="arcade-icon-tile flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
+                //       style={{
+                //         background: `${game.accent}18`,
+                //         color: game.accent,
+                //         boxShadow: `inset 0 0 0 1px ${game.accent}2e`,
+                //       }}
+                //     >
+                //       <Icon className="h-6 w-6" />
+                //     </span>
+                //     <span
+                //       className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${DIFFICULTY_STYLES[game.difficulty]}`}
+                //     >
+                //       {game.difficulty}
+                //     </span>
+                //   </div>
 
-                  <div className="relative mt-4">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-display text-lg font-semibold text-white">{game.name}</h3>
-                      <span className="shrink-0 font-mono text-[10px] text-zinc-600">
-                        ${game.costPerTurn}/play
-                      </span>
-                    </div>
-                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-zinc-500">
-                      {game.description}
-                    </p>
-                  </div>
+                //   <div className="relative mt-4">
+                //     <div className="flex items-baseline justify-between gap-2">
+                //       <h3 className="font-display text-lg font-semibold text-white">{game.name}</h3>
+                //       <span className="shrink-0 font-mono text-[10px] text-zinc-600">
+                //         ${game.costPerTurn}/play
+                //       </span>
+                //     </div>
+                //     <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-zinc-500">
+                //       {game.description}
+                //     </p>
+                //   </div>
 
-                  <div className="relative mt-auto flex items-center justify-between gap-3 border-t border-white/6 pt-4">
-                    <span
-                      className="arcade-accent inline-flex items-center gap-1.5 text-xs font-semibold"
-                      style={{ color: locked ? '#f87171' : game.accent }}
-                    >
-                      {locked ? 'Low balance' : 'Play now'}
-                      <ArrowIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                    </span>
-                    <span
-                      className="arcade-payout-chip rounded-md px-2 py-1 font-mono text-[10px] font-bold"
-                      style={{ color: game.accent, background: `${game.accent}14` }}
-                    >
-                      {game.payout}
-                    </span>
-                  </div>
-                </Link>
+                //   <div className="relative mt-auto flex items-center justify-between gap-3 border-t border-white/6 pt-4">
+                //     <span
+                //       className="arcade-accent inline-flex items-center gap-1.5 text-xs font-semibold"
+                //       style={{ color: locked ? '#f87171' : game.accent }}
+                //     >
+                //       {locked ? 'Low balance' : 'Play now'}
+                //       <ArrowIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                //     </span>
+                //     <span
+                //       className="arcade-payout-chip rounded-md px-2 py-1 font-mono text-[10px] font-bold"
+                //       style={{ color: game.accent, background: `${game.accent}14` }}
+                //     >
+                //       {game.payout}
+                //     </span>
+                //   </div>
+                // </Link>
+                <GameCard key={id} game={game} id={id} locked={locked} />
               );
             })}
           </div>

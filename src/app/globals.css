@@ -933,8 +933,9 @@ body.light-mode .arcade-player-card {
   border-color: rgba(0, 255, 136, 0.18);
 }
 .profile-avatar {
-  background: linear-gradient(145deg, rgba(0, 255, 136, 0.12), rgba(0, 255, 136, 0.035));
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: linear-gradient(145deg, rgba(9, 33, 22, 0.959));
+  border: 1px solid rgba(1, 33, 18, 0.959);
+  color: whitesmoke;
 }
 .profile-menu {
   background: #101611 !important;
