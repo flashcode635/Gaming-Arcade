@@ -158,13 +158,13 @@ export default function LandingPage() {
                 className="px-6 py-3.5 rounded-xl bg-linear-to-r from-green-900
                  to-emerald-900 text-white font-bold hover:opacity-90 hover:shadow-lg hover:shadow-green-500/25 transition-all"
               >
-                Create free account — $100 coins
+                Create free account
               </Link>
               <Link
                 href="/arcade"
                 className="px-6 py-3.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-100 font-semibold hover:bg-cyan-500/20 transition-colors"
               >
-                Try as guest — $50
+                Try as guest
               </Link>
             </div>
             <p className="mt-4 text-zinc-600 text-xs">
@@ -321,7 +321,7 @@ export default function LandingPage() {
       <footer className="border-t border-white/5 py-8 mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-sans text-zinc-600 text-xs flex items-center gap-1.5">
-            Neon Arcade — six games, one balance, endless reruns.
+            Neon Arcade: six games, one balance, endless reruns.
           </p>
           <div className="flex items-center gap-5 text-xs text-zinc-600">
             <Link href="/arcade" className="hover:text-green-400 transition-colors">Arcade</Link>
