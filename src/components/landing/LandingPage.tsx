@@ -2,11 +2,9 @@
 
 import Link from 'next/link';
 import { GAME_ICONS } from '@/components/games/iconMap';
-import { GAMES, GAME_ORDER, DIFFICULTY_STYLES } from '@/lib/games';
+import { GAMES, GAME_ORDER } from '@/lib/games';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
-import Image from 'next/image';
-import GameCard from '../ui/gameCard';
-
+import PlinkoIcon from './plinkoicon';
 const FEATURES = [
   {
     title: 'One wallet, six games',
@@ -128,109 +126,115 @@ export default function LandingPage() {
       </nav>
 
       {/* ------------------------------- hero ------------------------------ */}
-      <header className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2
-         w-184 h-184 rounded-full bg-green-500/8 blur-3xl" />
-        <div className="pointer-events-none absolute top-40 -right-40 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl" />
-
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-14 sm:pt-24 sm:pb-20 grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            {/* <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-mono font-semibold mb-6">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse-neon" />
-              6 games · 1 balance · 0 installs
-            </span> */}
-            <h1 className="font-display font-bold text-4xl sm:text-5xl xl:text-6xl leading-[1.05] tracking-tight text-white">
-              Play. Win coins.
-              <br />
-              <span className="neon-text text-green-100">Climb</span>{' '}
-              <span className="neon-text-cyan text-cyan-100">the board.</span>
-            </h1>
-            <p className="mt-5 text-zinc-400 text-base sm:text-lg leading-relaxed max-w-xl">
-              Neon Arcade is a browser playground of six quick games all running on
-              one shared coin wallet. Create an account and get{' '}
-              <span className="text-green-100 font-semibold">$100 free coins</span>,
-              or jump straight in with the{' '}
-              <span className="text-cyan-100 font-semibold">$50 guest trial</span>.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/signup"
-                className="px-6 py-3.5 rounded-xl bg-linear-to-r from-green-900
-                 to-emerald-900 text-white font-bold hover:opacity-90 hover:shadow-lg hover:shadow-green-500/25 transition-all"
-              >
-                Create free account
-              </Link>
-              <Link
-                href="/arcade"
-                className="px-6 py-3.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-100 font-semibold hover:bg-cyan-500/20 transition-colors"
-              >
-                Try as guest
-              </Link>
-            </div>
-            <p className="mt-4 text-zinc-600 text-xs">
-              No credit card. No downloads. Your name, your coins, your board.
-            </p>
+      <header className="relative z-10">
+        <div className="mx-auto max-w-280 px-6 pb-12 pt-16 text-center sm:pb-12 sm:pt-[72px]">
+          {/* <span className="mb-7 inline-flex items-center rounded-full border border-[#1d2b23] bg-[#0b130f] px-4 py-2 font-mono text-xs font-medium text-[#3df5a0]">
+            6 games · 1 shared wallet
+          </span> */}
+          <h1 className="mx-auto max-w-5xl font-display text-5xl font-bold leading-[1.02] tracking-[-0.03em] text-[#eafff4] sm:text-6xl lg:text-[84px]">
+            Play. Win coins.
+            <br />
+            <span className="bg-linear-to-r from-[#3df552] to-[#07d548] bg-clip-text text-transparent">
+              Climb the board.
+            </span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-140 text-base leading-relaxed text-[#9db3a6] sm:text-[17px]">
+            A browser playground of six quick games, all running on one coin wallet. Sign up for{' '}
+            <strong className="font-semibold text-[#eafff4]">$100 free coins</strong> or jump in
+            with the <strong className="font-semibold text-[#eafff4]">$50 guest trial</strong>.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            <Link
+              href="/signup"
+              className="inline-flex min-h-14 items-center justify-center rounded-[14px] bg-[#3df5a0] px-6 py-3.5 font-display font-bold text-[#04150c] shadow-[0_0_32px_#3df5a055] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7be8ff]"
+            >
+              Create free account
+            </Link>
+            <Link
+              href="/arcade"
+              className="inline-flex min-h-14 items-center justify-center rounded-[14px] border border-[#2a4a3a] px-6 py-3.5 font-display font-semibold text-[#eafff4] transition-colors hover:bg-[#0b130f] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7be8ff]"
+            >
+              Try as guest
+            </Link>
           </div>
-
-          {/* floating game preview */}
-          <div className="relative hidden lg:block" aria-hidden>
-            <div className="grid grid-cols-2 gap-4 rotate-2">
-              {GAME_ORDER.map((id, i) => {
-                const game = GAMES[id];
-                const Icon = GAME_ICONS[id];
-                return (
-                  <div
-                    key={id}
-                    className="bg-dark-card/70 backdrop-blur-sm border border-white/10 rounded-2xl p-5 card-hover"
-                    style={{
-                      transform: `translateY(${(i % 2 === 0 ? -8 : 8) + Math.floor(i / 2) * 4}px)`,
-                      boxShadow: `0 0 24px ${game.accent}14`,
-                    }}
-                  >
-                    <span
-                      className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
-                      style={{ background: `${game.accent}1f`, color: game.accent }}
-                    >
-                      <Icon className="w-7 h-7" />
-                    </span>
-                    <p className="text-white font-display font-semibold">{game.name}</p>
-                    <p className="text-zinc-500 text-xs mt-1">{game.tagline}</p>
-                    <p
-                      className="mt-3 text-[11px] font-mono font-bold px-2 py-1 rounded-md inline-block"
-                      style={{ color: game.accent, background: `${game.accent}14` }}
-                    >
-                      {game.payout}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          {/* <p className="mt-5 text-[13px] text-[#9db3a6]">
+            No credit card. No downloads. Your name, your coins, your board.
+          </p> */}
         </div>
       </header>
 
       {/* ------------------------------ games ------------------------------ */}
-      <section id="games" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 w-full">
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">
-              Six games, <span className="neon-text text-green-100">one wallet</span>
-            </h2>
-            <p className="text-zinc-500 text-sm mt-2">
-              Every game charges $1 per turn and pays back its own way.
-            </p>
-          </div>
-          <Link href="/arcade" className="hidden sm:inline-flex text-green-400 hover:text-green-300 text-sm font-semibold">
-            Open arcade →
-          </Link>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <section
+        id="games"
+        aria-label="Choose one of six arcade games"
+        className="mx-auto w-full max-w-280 px-6 pb-20"
+      >
+        <div className="landing-bento">
           {GAME_ORDER.map((id) => {
             const game = GAMES[id];
             const Icon = GAME_ICONS[id];
+
             return (
-             <GameCard key={id} game={game} id={id} />
+              <article key={id} className={id}>
+                <Link
+                  href={`/arcade/${id}`}
+                  aria-label={`${game.name}: ${game.tagline} ${game.payout}`}
+                >
+                  {id === 'plinko' ? (
+                    <div className="flex h-full items-center justify-between gap-5">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full bg-[#3df5a0] px-3 py-1 font-mono text-[11px] font-bold text-[#04150c]">
+                          Up to 10x
+                        </span>
+                        <h2 className="mt-4 font-display text-[34px] font-bold text-[#eafff4]">
+                          {game.name}
+                        </h2>
+                        <p className="mt-2 text-sm text-[#9db3a6]">{game.tagline}</p>
+                      </div>
+                      <PlinkoIcon size={180} className="h-auto w-full max-w-[190px] shrink-0" aria-hidden="true" />
+                    </div>
+                  ) : id === 'tictactoe' ? (
+                    <div className="flex h-full items-center justify-between gap-5">
+                      <div className="min-w-0">
+                        <h2 className="font-display text-xl font-bold text-[#eafff4]">
+                          {game.name}
+                        </h2>
+                        <p className="mt-2 text-sm text-[#9db3a6]">{game.tagline}</p>
+                        <p className="mt-4 font-mono text-xs font-medium text-[#3df5a0]">
+                          2x per win
+                        </p>
+                      </div>
+                      <svg
+                        viewBox="0 0 120 120"
+                        className="h-24 w-24 shrink-0 text-[#3df5a0] sm:h-28 sm:w-28"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path d="M40 8V112M80 8V112M8 40H112M8 80H112" stroke="#2a4a3a" strokeWidth="3" />
+                        <path d="m15 15 18 18m0-18L15 33" stroke="currentColor" strokeLinecap="round" strokeWidth="4" />
+                        <circle cx="60" cy="60" r="11" stroke="#7be8ff" strokeWidth="4" />
+                      </svg>
+                    </div>
+                  ) : (
+                    <>
+                      <span
+                        className="mb-5 inline-flex h-9 w-9 items-center justify-center"
+                        style={{ color: id === 'minesweeper' || id === 'sudoku' ? '#7be8ff' : '#3df5a0' }}
+                        aria-hidden="true"
+                      >
+                        <Icon className="h-7 w-7" />
+                      </span>
+                      <h2 className="font-display text-[22px] font-semibold leading-tight text-[#eafff4]">
+                        {game.name}
+                      </h2>
+                      <p className="mt-1.5 text-sm text-[#9db3a6]">{game.tagline}</p>
+                      <span className="mt-auto pt-4 font-mono text-xs font-medium text-[#3df5a0]">
+                        {game.payout}
+                      </span>
+                    </>
+                  )}
+                </Link>
+              </article>
             );
           })}
         </div>
