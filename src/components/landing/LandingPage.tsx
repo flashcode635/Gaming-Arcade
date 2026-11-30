@@ -1,10 +1,23 @@
 'use client';
 
+import { useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { GAME_ICONS } from '@/components/games/iconMap';
-import { GAMES, GAME_ORDER } from '@/lib/games';
+import { GAMES, GAME_ORDER, isGameType, type GameType } from '@/lib/games';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 import PlinkoIcon from './plinkoicon';
+
+const GAME_CARD_OFFSETS: Record<GameType, { x: number; y: number; rotation: number }> = {
+  plinko: { x: 264, y: -490, rotation: -8 },
+  snake: { x: -132, y: -391, rotation: 7 },
+  memory: { x: -396, y: -391, rotation: -6 },
+  minesweeper: { x: -132, y: -589, rotation: 8 },
+  sudoku: { x: -396, y: -589, rotation: -7 },
+  tictactoe: { x: 264, y: -787, rotation: 6 },
+};
+
 const FEATURES = [
   {
     title: 'One wallet, six games',
@@ -78,11 +91,69 @@ const STEPS = [
 export default function LandingPage() {
   const { username, isAuthLoaded } = useGameCurrency();
   const signedIn = isAuthLoaded && username !== 'Player';
+  const bentoRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const bento = bentoRef.current;
+    if (!bento) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const media = gsap.matchMedia();
+    media.add(
+      {
+        isDesktop: '(min-width: 821px)',
+        isMobile: '(max-width: 820px)',
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      ({ conditions }) => {
+        if (conditions?.reduceMotion) return;
+
+        const isMobile = Boolean(conditions?.isMobile);
+        const cards = Array.from(bento.querySelectorAll<HTMLElement>(':scope > article')).flatMap((card) => {
+          const gameId = card.dataset.gameId;
+          if (!gameId || !isGameType(gameId)) return [];
+          return [{ card, offset: GAME_CARD_OFFSETS[gameId] }];
+        });
+        const cardElements = cards.map(({ card }) => card);
+
+        gsap.fromTo(
+          cardElements,
+          {
+            x: (index) => isMobile ? 0 : cards[index].offset.x,
+            y: (index) => cards[index].offset.y,
+            rotation: (index) => cards[index].offset.rotation,
+            scale: 0.3,
+            autoAlpha: 0,
+          },
+          {
+            x: 0,
+            y: 0,
+            rotation: 0,
+            scale: 1,
+            autoAlpha: 1,
+            duration: 1,
+            ease: 'power3.out',
+            stagger: 0.08,
+            scrollTrigger: {
+              trigger: bento,
+              start: 'top 85%',
+              end: () => `top ${Math.max(0, (window.innerHeight - bento.offsetHeight) / 2)}px`,
+              scrub: 0.8,
+            },
+          },
+        );
+      },
+      bento,
+    );
+
+    return () => media.revert();
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col relative">
       {/* ------------------------------- nav ------------------------------- */}
-      <nav className="sticky sticky-safe-top z-50 bg-black/70 backdrop-blur-md border-b border-green-500/15">
+      <nav className=" z-50 bg-black/70 backdrop-blur-md border-b border-green-500/15">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             {/* <span className="w-9 h-9 rounded-xl bg-linear-to-br from-green-500 to-emerald-700 flex items-center justify-center text-black font-black neon-glow">
@@ -126,24 +197,24 @@ export default function LandingPage() {
       </nav>
 
       {/* ------------------------------- hero ------------------------------ */}
-      <header className="relative z-10">
-        <div className="mx-auto max-w-280 px-6 pb-12 pt-16 text-center sm:pb-12 sm:pt-[72px]">
+      <header className="relative z-10 h-[85vh]">
+        <div className="mx-auto max-w-280 px-6 pb-6 pt-8 text-center sm:pb-6 sm:pt-8 lg:pb-8 lg:pt-10 xl:pb-12 xl:pt-18">
           {/* <span className="mb-7 inline-flex items-center rounded-full border border-[#1d2b23] bg-[#0b130f] px-4 py-2 font-mono text-xs font-medium text-[#3df5a0]">
             6 games · 1 shared wallet
           </span> */}
-          <h1 className="mx-auto max-w-5xl font-display text-5xl font-bold leading-[1.02] tracking-[-0.03em] text-[#eafff4] sm:text-6xl lg:text-[84px]">
+          <h1 className="mx-auto max-w-5xl font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-[#eafff4] sm:text-6xl lg:text-[69px] xl:text-[84px]">
             Play. Win coins.
             <br />
             <span className="bg-linear-to-r from-[#3df552] to-[#07d548] bg-clip-text text-transparent">
               Climb the board.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-140 text-base leading-relaxed text-[#9db3a6] sm:text-[17px]">
+          <p className="mx-auto mt-4 max-w-140 text-base leading-relaxed text-[#9db3a6] sm:text-[17px]">
             A browser playground of six quick games, all running on one coin wallet. Sign up for{' '}
             <strong className="font-semibold text-[#eafff4]">$100 free coins</strong> or jump in
             with the <strong className="font-semibold text-[#eafff4]">$50 guest trial</strong>.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/signup"
               className="inline-flex min-h-14 items-center justify-center rounded-[14px] bg-[#3df5a0] px-6 py-3.5 font-display font-bold text-[#04150c] shadow-[0_0_32px_#3df5a055] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7be8ff]"
@@ -161,21 +232,48 @@ export default function LandingPage() {
             No credit card. No downloads. Your name, your coins, your board.
           </p> */}
         </div>
-      </header>
+      </header>   
 
-      {/* ------------------------------ games ------------------------------ */}
+      {/* --------------------------- how it works -------------------------- */}
+      <section id="how" className="border-y border-white/5 bg-dark-card/20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight text-center">
+            From zero to <span className="neon-text-cyan text-cyan-200">first win</span> in three steps
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4 sm:gap-6 mt-10">
+            {STEPS.map((step) => (
+              <div
+                key={step.n}
+                className="relative bg-dark-card/60 border border-white/10 rounded-2xl p-6"
+              >
+                <span
+                  className="font-mono font-black text-4xl"
+                  style={{ color: step.accent, textShadow: `0 0 18px ${step.accent}66` }}
+                >
+                  {step.n}
+                </span>
+                <h3 className="text-white font-display font-semibold text-lg mt-3">{step.title}</h3>
+                <p className="text-zinc-500 text-sm mt-2 leading-relaxed">{step.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+ {/* ------------------------------ games ------------------------------ */}
       <section
         id="games"
         aria-label="Choose one of six arcade games"
-        className="mx-auto w-full max-w-280 px-6 pb-20"
+        className="mx-auto w-full max-w-280 px-6 pb-10"
       >
-        <div className="landing-bento">
+        <h2 className="text-2xl font-bold text-[#eafff4] font-mono text-center p-3 md:p-6"> Top Games in Arcade </h2>
+        <div ref={bentoRef} className="landing-bento">
           {GAME_ORDER.map((id) => {
             const game = GAMES[id];
             const Icon = GAME_ICONS[id];
 
             return (
-              <article key={id} className={id}>
+              <article key={id} className={id} data-game-id={id}>
                 <Link
                   href={`/arcade/${id}`}
                   aria-label={`${game.name}: ${game.tagline} ${game.payout}`}
@@ -183,15 +281,15 @@ export default function LandingPage() {
                   {id === 'plinko' ? (
                     <div className="flex h-full items-center justify-between gap-5">
                       <div className="min-w-0">
-                        <span className="inline-flex rounded-full bg-[#3df5a0] px-3 py-1 font-mono text-[11px] font-bold text-[#04150c]">
+                        <span className="inline-flex rounded-full bg-[#3df5a0] px-2.5 py-1 font-mono text-[10px] font-bold text-[#04150c]">
                           Up to 10x
                         </span>
-                        <h2 className="mt-4 font-display text-[34px] font-bold text-[#eafff4]">
+                        <h2 className="mt-3 font-display text-[28px] font-bold text-[#eafff4]">
                           {game.name}
                         </h2>
-                        <p className="mt-2 text-sm text-[#9db3a6]">{game.tagline}</p>
+                        <p className="mt-1.5 text-xs text-[#9db3a6]">{game.tagline}</p>
                       </div>
-                      <PlinkoIcon size={180} className="h-auto w-full max-w-[190px] shrink-0" aria-hidden="true" />
+                      <PlinkoIcon size={128} className="h-auto w-32 shrink-0" aria-hidden="true" />
                     </div>
                   ) : id === 'tictactoe' ? (
                     <div className="flex h-full items-center justify-between gap-5">
@@ -240,32 +338,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* --------------------------- how it works -------------------------- */}
-      <section id="how" className="border-y border-white/5 bg-dark-card/20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-          <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight text-center">
-            From zero to <span className="neon-text-cyan text-cyan-200">first win</span> in three steps
-          </h2>
-          <div className="grid md:grid-cols-3 gap-4 sm:gap-6 mt-10">
-            {STEPS.map((step) => (
-              <div
-                key={step.n}
-                className="relative bg-dark-card/60 border border-white/10 rounded-2xl p-6"
-              >
-                <span
-                  className="font-mono font-black text-4xl"
-                  style={{ color: step.accent, textShadow: `0 0 18px ${step.accent}66` }}
-                >
-                  {step.n}
-                </span>
-                <h3 className="text-white font-display font-semibold text-lg mt-3">{step.title}</h3>
-                <p className="text-zinc-500 text-sm mt-2 leading-relaxed">{step.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      
       {/* ----------------------------- features ---------------------------- */}
       <section id="why" className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight text-center">

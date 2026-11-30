@@ -525,20 +525,23 @@ li {
 
 .landing-bento {
   display: grid;
+  width: 90%;
+  max-width: 900px;
+  margin: 0 auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas:
     "plinko plinko snake memory"
     "tictactoe tictactoe minesweeper sudoku";
-  gap: 16px;
+  gap: 20px;
 }
 
 .landing-bento > article {
   display: flex;
   min-width: 0;
-  min-height: 182px;
+  min-height: 160px;
   overflow: hidden;
   border: 1px solid #1d2b23;
-  border-radius: 24px;
+  border-radius: 20px;
   background: #0c1511;
   transition: border-color 180ms ease, background-color 180ms ease;
 }
@@ -552,7 +555,8 @@ li {
   min-height: inherit;
   flex: 1;
   flex-direction: column;
-  padding: 22px;
+  padding: 20px;
+  padding-bottom: 14px;
   color: #eafff4;
   text-decoration: none;
 }
@@ -569,66 +573,9 @@ li {
 .landing-bento > article.minesweeper { grid-area: minesweeper; }
 .landing-bento > article.sudoku { grid-area: sudoku; }
 
-.landing-bento > article:nth-child(1) {
-  --dx: 264px;
-  --dy: -490px;
-  --r: -8deg;
-}
-
-.landing-bento > article:nth-child(2) {
-  --dx: -132px;
-  --dy: -391px;
-  --r: 7deg;
-}
-
-.landing-bento > article:nth-child(3) {
-  --dx: -396px;
-  --dy: -391px;
-  --r: -6deg;
-}
-
-.landing-bento > article:nth-child(4) {
-  --dx: -132px;
-  --dy: -589px;
-  --r: 8deg;
-}
-
-.landing-bento > article:nth-child(5) {
-  --dx: -396px;
-  --dy: -589px;
-  --r: -7deg;
-}
-
-.landing-bento > article:nth-child(6) {
-  --dx: 264px;
-  --dy: -787px;
-  --r: 6deg;
-}
-
-@keyframes landing-card-emerge {
-  0% {
-    transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(var(--r));
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-@supports (animation-timeline: view()) {
-  .landing-bento > article {
-    animation: landing-card-emerge ease-out both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 45%;
-  }
-}
-
 @media (max-width: 820px) {
   .landing-bento {
+    width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
       "plinko plinko"
@@ -638,18 +585,11 @@ li {
   }
 
   .landing-bento > article {
-    min-height: 182px;
-    --dx: 0px !important;
+    min-height: 150px;
   }
 
   .landing-bento > article.plinko {
-    min-height: 320px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-bento > article {
-    animation: none;
+    min-height: 220px;
   }
 }
 
