@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getDb } from '@/lib/mongo';
+import { userRepository } from '@/lib/users';
 import { validateUsername } from '@/lib/auth';
 
 export const runtime = 'nodejs';
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/auth/balance  Body: { username, balance }
- * Persists the player's final wallet balance into MongoDB. Called when the
+ * Persists the player's final wallet balance. Called when the
  * player logs out (and could be called periodically) so coins survive
  * across devices.
  */
@@ -31,12 +31,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
-    const result = await db
-      .collection('users')
-      .updateOne({ username }, { $set: { balance, balanceUpdatedAt: new Date() } });
+    const updated = await userRepository.updateBalance(username, balance, new Date());
 
-    if (result.matchedCount === 0) {
+    if (!updated) {
       return NextResponse.json({ ok: false, error: 'Unknown player.' }, { status: 404 });
     }
 

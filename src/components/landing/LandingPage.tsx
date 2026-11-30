@@ -283,6 +283,7 @@ export default function LandingPage() {
                 <Link
                   href={`/arcade/${id}`}
                   aria-label={`${game.name}: ${game.tagline} ${game.payout}`}
+                  className="relative"
                 >
                   {id === 'plinko' ? (
                     <div className="flex h-full items-center justify-between gap-5">
@@ -308,34 +309,47 @@ export default function LandingPage() {
                           2x per win
                         </p>
                       </div>
-                      <svg
+                     <svg
                         viewBox="0 0 120 120"
                         className="h-24 w-24 shrink-0 text-[#3df5a0] sm:h-28 sm:w-28"
                         fill="none"
                         aria-hidden="true"
                       >
+                        {/* Grid lines */}
                         <path d="M40 8V112M80 8V112M8 40H112M8 80H112" stroke="#2a4a3a" strokeWidth="3" />
+
+                        {/* Existing X (Top-Left) */}
                         <path d="m15 15 18 18m0-18L15 33" stroke="currentColor" strokeLinecap="round" strokeWidth="4" />
+
+                        {/* Added X (Bottom-Right) */}
+                        <path d="m87 87 18 18m0-18-18 18" stroke="currentColor" strokeLinecap="round" strokeWidth="4" />
+
+                        {/* Existing O (Center) */}
                         <circle cx="60" cy="60" r="11" stroke="#7be8ff" strokeWidth="4" />
-                      </svg>
+
+                        {/* Added O (Bottom-Left) */}
+                        <circle cx="24" cy="96" r="11" stroke="#7be8ff" strokeWidth="4" />
+                    </svg>
                     </div>
                   ) : (
-                    <>
+                    <div className="relative flex min-h-0 flex-1 flex-col pr-7">
                       <span
-                        className="mb-5 inline-flex h-9 w-9 items-center justify-center"
+                        className="pointer-events-none absolute -right-7 top-1/2 -translate-y-1/2 opacity-[0.14]"
                         style={{ color: id === 'minesweeper' || id === 'sudoku' ? '#7be8ff' : '#3df5a0' }}
                         aria-hidden="true"
                       >
-                        <Icon className="h-7 w-7" />
+                        <Icon className="h-20 w-20" />
                       </span>
-                      <h2 className="font-display text-[22px] font-semibold leading-tight text-[#eafff4]">
-                        {game.name}
-                      </h2>
-                      <p className="mt-1.5 text-sm text-[#9db3a6]">{game.tagline}</p>
-                      <span className="mt-auto pt-4 font-mono text-xs font-medium text-[#3df5a0]">
-                        {game.payout}
-                      </span>
-                    </>
+                      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-start">
+                        <h2 className="font-display text-[22px] font-semibold leading-tight text-[#eafff4]">
+                          {game.name}
+                        </h2>
+                        <p className="mt-1.5 text-sm text-[#9db3a6]">{game.tagline}</p>
+                        <span className="mt-auto pt-4 font-mono text-xs font-medium text-[#3df5a0]">
+                          {game.payout}
+                        </span>
+                      </div>
+                    </div>
                   )}
                 </Link>
               </article>

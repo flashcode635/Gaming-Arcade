@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { ObjectId } from 'mongodb';
-import { getDb } from '@/lib/mongo';
+import { userRepository } from '@/lib/users';
 import { toPublicUser, validateUsername, verifyPassword } from '@/lib/auth';
 import { SIGNUP_BONUS } from '@/lib/wallet-constants';
 
@@ -9,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/auth/login  Body: { username, password }
- * Verifies the scrypt password hash against the MongoDB user record.
+ * Verifies the player's scrypt password hash.
  */
 export async function POST(request: NextRequest) {
   let body: unknown = {};
@@ -27,16 +26,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
-    const users = db.collection('users');
-    const user = await users.findOne<{
-      _id: ObjectId;
-      username: string;
-      createdAt?: Date | string;
-      balance?: number;
-      salt: string;
-      passwordHash: string;
-    }>({ username });
+    const user = await userRepository.findForLogin(username);
 
     if (!user || typeof user.salt !== 'string' || typeof user.passwordHash !== 'string') {
       return NextResponse.json({ ok: false, error: 'Invalid username or password.' }, { status: 401 });
@@ -47,7 +37,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Invalid username or password.' }, { status: 401 });
     }
 
-    await users.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+    await userRepository.recordLogin(user.id, new Date());
     // Restore the player's saved wallet; fall back to the signup bonus for
     // accounts created before the balance column existed.
     const balance =

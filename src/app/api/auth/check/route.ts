@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getDb } from '@/lib/mongo';
+import { userRepository } from '@/lib/users';
 import { validateUsername } from '@/lib/auth';
 
 export const runtime = 'nodejs';
@@ -21,13 +21,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
-    const existing = await db
-      .collection('users')
-      .findOne({ username }, { projection: { _id: 1 } });
+    const exists = await userRepository.usernameExists(username);
 
     return NextResponse.json(
-      { ok: true, available: !existing },
+      { ok: true, available: !exists },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {

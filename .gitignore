@@ -6,3 +6,7 @@ build/
 *.log
 .data
 .env
+docs/
+*.txt
+memory.md
+plan*.md

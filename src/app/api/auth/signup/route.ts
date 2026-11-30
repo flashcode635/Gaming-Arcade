@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getDb } from '@/lib/mongo';
+import { userRepository } from '@/lib/users';
 import { hashPassword, toPublicUser, validatePassword, validateUsername } from '@/lib/auth';
 import { SIGNUP_BONUS } from '@/lib/wallet-constants';
 
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/auth/signup  Body: { username, password }
- * Creates the player in MongoDB (collection: users, unique username index).
+ * Creates the player with a unique username.
  * Passwords are stored as scrypt(salt + hash) — never in plain text.
  */
 export async function POST(request: NextRequest) {
@@ -36,31 +36,23 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
-    const users = db.collection('users');
-
-    const existing = await users.findOne({ username }, { projection: { _id: 1 } });
-    if (existing) {
+    if (await userRepository.usernameExists(username)) {
       return NextResponse.json({ ok: false, error: 'Username already taken.' }, { status: 409 });
     }
 
     const { salt, hash } = await hashPassword(password);
     const createdAt = new Date();
     const startingBalance = SIGNUP_BONUS;
-    try {
-      await users.insertOne({
-        username,
-        salt,
-        passwordHash: hash,
-        balance: startingBalance,
-        createdAt,
-        lastLoginAt: createdAt,
-      });
-    } catch (insertErr) {
-      if ((insertErr as { code?: number }).code === 11000) {
-        return NextResponse.json({ ok: false, error: 'Username already taken.' }, { status: 409 });
-      }
-      throw insertErr;
+    const result = await userRepository.create({
+      username,
+      salt,
+      passwordHash: hash,
+      balance: startingBalance,
+      createdAt,
+      lastLoginAt: createdAt,
+    });
+    if (result === 'username_taken') {
+      return NextResponse.json({ ok: false, error: 'Username already taken.' }, { status: 409 });
     }
 
     return NextResponse.json(

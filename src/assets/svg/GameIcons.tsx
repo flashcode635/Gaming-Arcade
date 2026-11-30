@@ -1,3 +1,5 @@
+import React from 'react';
+
 export const PlinkoIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   <svg
     className={className}
@@ -50,42 +52,81 @@ export const SudokuIcon = ({ className = "w-5 h-5" }: { className?: string }) =>
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    {/* Outer frame - subtle rounded, medium weight */}
-    <rect x="3" y="3" width="18" height="18" rx="1.5" strokeWidth="1.4" />
+    {/* Subtle outer aura / double border */}
+    <rect x="2" y="2" width="20" height="20" rx="2.5" strokeWidth="0.4" strokeOpacity="0.4" />
+    
+    {/* Main outer frame */}
+    <rect x="3" y="3" width="18" height="18" rx="1.5" strokeWidth="0.85" />
 
-    {/* Thick 3x3 box dividers (the "hero" lines) */}
-    <line x1="9"  y1="3"  x2="9"  y2="21" strokeWidth="1.1" />
-    <line x1="15" y1="3"  x2="15" y2="21" strokeWidth="1.1" />
-    <line x1="3"  y1="9"  x2="21" y2="9"  strokeWidth="1.1" />
-    <line x1="3"  y1="15" x2="21" y2="15" strokeWidth="1.1" />
-
-    {/* Thin cell lines - vertical (9x9 detail) */}
-    <g strokeWidth="0.6" strokeOpacity="0.55">
-      <line x1="5"  y1="3.5" x2="5"  y2="20.5" />
-      <line x1="7"  y1="3.5" x2="7"  y2="20.5" />
-      <line x1="11" y1="3.5" x2="11" y2="20.5" />
-      <line x1="13" y1="3.5" x2="13" y2="20.5" />
-      <line x1="17" y1="3.5" x2="17" y2="20.5" />
-      <line x1="19" y1="3.5" x2="19" y2="20.5" />
+    {/* Primary 3x3 box dividers */}
+    <g strokeWidth="0.65" strokeOpacity="0.9">
+      <line x1="9"  y1="3"  x2="9"  y2="21" />
+      <line x1="15" y1="3"  x2="15" y2="21" />
+      <line x1="3"  y1="9"  x2="21" y2="9"  />
+      <line x1="3"  y1="15" x2="21" y2="15" />
     </g>
 
-    {/* Thin cell lines - horizontal */}
-    <g strokeWidth="0.6" strokeOpacity="0.55">
-      <line x1="3.5" y1="5"  x2="20.5" y2="5"  />
-      <line x1="3.5" y1="7"  x2="20.5" y2="7"  />
-      <line x1="3.5" y1="11" x2="20.5" y2="11" />
-      <line x1="3.5" y1="13" x2="20.5" y2="13" />
-      <line x1="3.5" y1="17" x2="20.5" y2="17" />
-      <line x1="3.5" y1="19" x2="20.5" y2="19" />
+    {/* Micro 9x9 grid lines - vertical & horizontal */}
+    <g strokeWidth="0.3" strokeOpacity="0.4">
+      <line x1="5"  y1="3.2" x2="5"  y2="20.8" />
+      <line x1="7"  y1="3.2" x2="7"  y2="20.8" />
+      <line x1="11" y1="3.2" x2="11" y2="20.8" />
+      <line x1="13" y1="3.2" x2="13" y2="20.8" />
+      <line x1="17" y1="3.2" x2="17" y2="20.8" />
+      <line x1="19" y1="3.2" x2="19" y2="20.8" />
+
+      <line x1="3.2" y1="5"  x2="20.8" y2="5"  />
+      <line x1="3.2" y1="7"  x2="20.8" y2="7"  />
+      <line x1="3.2" y1="11" x2="20.8" y2="11" />
+      <line x1="3.2" y1="13" x2="20.8" y2="13" />
+      <line x1="3.2" y1="17" x2="20.8" y2="17" />
+      <line x1="3.2" y1="19" x2="20.8" y2="19" />
     </g>
 
-    {/* Filled cells — scattered for a "puzzle-in-progress" feel */}
-    <g fill="currentColor" stroke="none" fillOpacity="0.85">
-      <circle cx="6"  cy="6"  r="0.65" />
-      <circle cx="12" cy="10" r="0.65" />
-      <circle cx="18" cy="12" r="0.65" />
-      <circle cx="8"  cy="16" r="0.65" />
-      <circle cx="16" cy="18" r="0.65" />
+    {/* Active cell highlight (Center cell: 11..13, 11..13) */}
+    <rect
+      x="11.2"
+      y="11.2"
+      width="1.6"
+      height="1.6"
+      rx="0.25"
+      fill="currentColor"
+      fillOpacity="0.15"
+      strokeWidth="0.45"
+    />
+
+    {/* Micro-glyph clues (Crisp geometric strokes instead of plain dots) */}
+    <g strokeWidth="0.45" strokeOpacity="0.85">
+      {/* Clue 1: Top-left box (cell 5..7, 5..7) - '1' */}
+      <line x1="6" y1="5.4" x2="6" y2="6.6" />
+      
+      {/* Clue 2: Top-center box (cell 11..13, 3..5) - '4' */}
+      <path d="M11.6 3.5 V4.1 H12.4 M12.4 3.5 V4.6" />
+      
+      {/* Clue 3: Top-right box (cell 17..19, 7..9) - '7' */}
+      <path d="M17.5 7.5 H18.4 L17.8 8.6" />
+      
+      {/* Clue 4: Center-left box (cell 3..5, 11..13) - '3' */}
+      <path d="M3.6 11.5 H4.3 L3.9 12 H4.3 V12.5 H3.6" />
+      
+      {/* Clue 5: Center-right box (cell 19..21, 13..15) - '9' */}
+      <path d="M20.3 14.5 V13.5 H19.6 V14 H20.3" />
+      
+      {/* Clue 6: Bottom-left box (cell 7..9, 17..19) - '2' */}
+      <path d="M7.6 17.5 H8.3 V18 H7.6 V18.5 H8.4" />
+      
+      {/* Clue 7: Bottom-center box (cell 13..15, 19..21) - '5' */}
+      <path d="M14.3 19.5 H13.6 V20 H14.3 V20.5 H13.6" />
+    </g>
+
+    {/* Pencil-mark / candidate micro-dots in adjacent empty cells */}
+    <g fill="currentColor" stroke="none" fillOpacity="0.55">
+      <circle cx="9.6"  cy="9.6"  r="0.22" />
+      <circle cx="10.4" cy="9.6"  r="0.22" />
+      <circle cx="9.6"  cy="10.4" r="0.22" />
+
+      <circle cx="15.6" cy="15.6" r="0.22" />
+      <circle cx="16.4" cy="16.4" r="0.22" />
     </g>
   </svg>
 );
@@ -128,115 +169,243 @@ export const TicTacToeIcon = ({ className = "w-6 h-6" }: { className?: string })
   </svg>
 );
 
-export const SnakeIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {/* Snake body — smooth winding path (bottom-left → top-right) */}
-    <path
-      d="M2.5 19
-         Q2.5 15.5 6 15.5
-         L11 15.5
-         Q14.5 15.5 14.5 12
-         L14.5 9.5
-         Q14.5 6 17 6"
-    />
+interface SnakeIconProps extends React.SVGProps<SVGSVGElement> {
+  size?: number;
+}
 
-    {/* Snake head */}
-    <circle cx="18.5" cy="6" r="1.6" />
+export const SnakeIcon: React.FC<SnakeIconProps> = ({
+  size = 24,
+  className = '',
+  ...props
+}) => {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      {/* Tail & Body Path (Grid-aligned segments) */}
+      <path
+        d="M4 18H10V12H16V7H18"
+        stroke="#22C55E"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
 
-    {/* Eye (small filled dot inside head) */}
-    <circle cx="18.5" cy="5.6" r="0.45" fill="currentColor" stroke="none" />
+      {/* Subtle Segment Highlights */}
+      <path
+        d="M4 18H10V12H15"
+        stroke="#4ADE80"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity="0.7"
+      />
 
-    {/* Forked tongue */}
-    <path d="M20.1 5.8 L22 5.4" strokeWidth="0.9" />
-    <path d="M20.1 6.2 L22 6.6" strokeWidth="0.9" />
+      {/* Snake Head */}
+      <rect
+        x="14"
+        y="4.5"
+        width="6"
+        height="5"
+        rx="2"
+        fill="#4ADE80"
+      />
 
-    {/* Food dot — soft accent, top-left */}
-    <circle cx="5" cy="6" r="1.2" strokeWidth="1.2" strokeOpacity="0.5" />
-  </svg>
-);
+      {/* Snake Eyes */}
+      <circle cx="18.2" cy="6" r="0.7" fill="#040D08" />
+      <circle cx="18.2" cy="8" r="0.7" fill="#040D08" />
 
-export const MemoryIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {/* Top-left: face-up card with diamond (one half of matched pair) */}
-    <rect x="3" y="3" width="7" height="7" rx="1.3" fill="currentColor" fillOpacity="0.08" />
-    <path d="M6.5 4.6 L8.1 6.5 L6.5 8.4 L4.9 6.5 Z" strokeWidth="1.3" />
+      {/* Target Apple */}
+      <circle cx="18" cy="17.5" r="2.2" fill="#38BDF8" />
+      <path
+        d="M18 15.3C18 14.3 18.8 13.8 19.5 13.8"
+        stroke="#4ADE80"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
 
-    {/* Top-right: face-down card with dotted back pattern */}
-    <rect x="14" y="3" width="7" height="7" rx="1.3" />
-    <g fill="currentColor" stroke="none" fillOpacity="0.4">
-      <circle cx="16.2" cy="5.2" r="0.45" />
-      <circle cx="18.8" cy="5.2" r="0.45" />
-      <circle cx="16.2" cy="7.8" r="0.45" />
-      <circle cx="18.8" cy="7.8" r="0.45" />
-    </g>
+interface MemoryIconProps extends React.SVGProps<SVGSVGElement> {
+  size?: number;
+}
 
-    {/* Bottom-left: face-down card with dotted back pattern */}
-    <rect x="3" y="14" width="7" height="7" rx="1.3" />
-    <g fill="currentColor" stroke="none" fillOpacity="0.4">
-      <circle cx="5.2"  cy="16.2" r="0.45" />
-      <circle cx="7.8"  cy="16.2" r="0.45" />
-      <circle cx="5.2"  cy="18.8" r="0.45" />
-      <circle cx="7.8"  cy="18.8" r="0.45" />
-    </g>
+export const MemoryIcon: React.FC<MemoryIconProps> = ({
+  size = 24,
+  className = '',
+  ...props
+}) => {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      {/* Back Card (Subtle Thin Outline) */}
+      <g transform="rotate(-10 9 12)">
+        <rect
+          x="3.5"
+          y="3.5"
+          width="11"
+          height="15.5"
+          rx="2"
+          fill="#052E16"
+          stroke="#22C55E"
+          strokeWidth="1.15"
+          strokeOpacity="0.75"
+        />
+        <rect
+          x="5.5"
+          y="5.5"
+          width="7"
+          height="11.5"
+          rx="1"
+          stroke="#22C55E"
+          strokeWidth="0.7"
+          strokeOpacity="0.35"
+        />
+      </g>
 
-    {/* Bottom-right: face-up card with matching diamond (match found!) */}
-    <rect x="14" y="14" width="7" height="7" rx="1.3" fill="currentColor" fillOpacity="0.08" />
-    <path d="M17.5 15.6 L19.1 17.5 L17.5 19.4 L15.9 17.5 Z" strokeWidth="1.3" />
-  </svg>
-);
+      {/* Foreground Card (Thin Border, Highlighted Card-Back Pattern) */}
+      <g transform="rotate(8 15 12)">
+        <rect
+          x="9.5"
+          y="4.5"
+          width="11"
+          height="15.5"
+          rx="2"
+          fill="#091E13"
+          stroke="#4ADE80"
+          strokeWidth="1.2"
+        />
 
-export const MinesweeperIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {/* Spikes (8 directions) */}
-    <line x1="12" y1="2.5" x2="12" y2="6" />
-    <line x1="12" y1="18" x2="12" y2="21.5" />
-    <line x1="2.5" y1="12" x2="6" y2="12" />
-    <line x1="18" y1="12" x2="21.5" y2="12" />
-    <line x1="5.3" y1="5.3" x2="7.8" y2="7.8" />
-    <line x1="16.2" y1="16.2" x2="18.7" y2="18.7" />
-    <line x1="5.3" y1="18.7" x2="7.8" y2="16.2" />
-    <line x1="16.2" y1="7.8" x2="18.7" y2="5.3" />
+        {/* Delicate Inner Frame */}
+        <rect
+          x="11.3"
+          y="6.3"
+          width="7.4"
+          height="11.9"
+          rx="1"
+          stroke="#22C55E"
+          strokeWidth="0.75"
+          strokeOpacity="0.55"
+        />
 
-    {/* Main mine body */}
-    <circle cx="12" cy="12" r="6" fill="currentColor" fillOpacity="0.15" />
+        {/* Corner Pip Dots */}
+        <circle cx="12.7" cy="7.7" r="0.6" fill="#4ADE80" />
+        <circle cx="17.3" cy="16.8" r="0.6" fill="#4ADE80" />
 
-    {/* Inner highlight ring */}
-    <circle cx="12" cy="12" r="3.6" />
+        {/* Highlighted Center Diamond & Inner Core */}
+        <path
+          d="M15 9.2L17.4 12.25L15 15.3L12.6 12.25L15 9.2Z"
+          fill="#38BDF8"
+          fillOpacity="0.3"
+          stroke="#38BDF8"
+          strokeWidth="1.25"
+          strokeLinejoin="round"
+        />
+        <circle cx="15" cy="12.25" r="0.85" fill="#E0F2FE" />
+      </g>
+    </svg>
+  );
+};
 
-    {/* Core */}
-    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+import { useId } from "react";
 
-    {/* Highlight sparkle on body */}
-    <circle cx="9.8" cy="9.8" r="0.9" fill="currentColor" stroke="none" opacity="0.9" />
+export const MinesweeperIcon = ({
+  className = "w-5 h-5",
+}: {
+  className?: string;
+}) => {
+  const shadingId = useId();
 
-    {/* Fuse cap at top */}
-    <rect x="10.6" y="1.8" width="2.8" height="1.4" rx="0.4" fill="currentColor" stroke="none" />
-  </svg>
-);
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={0.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <radialGradient id={shadingId} cx="34%" cy="29%" r="76%">
+          <stop offset="0%" stopColor="currentColor" stopOpacity={0.05} />
+          <stop offset="55%" stopColor="currentColor" stopOpacity={0.19} />
+          <stop offset="100%" stopColor="currentColor" stopOpacity={0.43} />
+        </radialGradient>
+      </defs>
+
+      {/* Twelve perimeter spikes, spaced 30° apart */}
+      {Array.from({ length: 12 }, (_, index) => {
+        const angle = index * 30;
+        const tipY = index % 2 === 0 ? 1.15 : 1.55;
+
+        return (
+          <g key={angle} transform={`rotate(${angle} 12.1 12.2)`}>
+            <path
+              d={`M10.8 4.7 12.1 ${tipY} 13.4 4.7`}
+              fill="currentColor"
+              fillOpacity={0.2}
+            />
+            <path
+              d={`M12.1 ${tipY} 12.45 4.58 13.4 4.7Z`}
+              fill="currentColor"
+              fillOpacity={0.32}
+              stroke="none"
+            />
+          </g>
+        );
+      })}
+
+      {/* Sphere and rim highlights */}
+      <circle cx={12.1} cy={12.2} r={7.65} fill={`url(#${shadingId})`} />
+      <path
+        d="M5.6 11.1a6.6 6.6 0 0 1 4.2-5.2"
+        strokeWidth={0.45}
+        opacity={0.55}
+      />
+      <path
+        d="M14.4 18.2a6.4 6.4 0 0 0 3.9-4"
+        strokeWidth={0.5}
+        opacity={0.35}
+      />
+
+      {/* Front-facing spikes */}
+      <g fill="currentColor" fillOpacity={0.14} strokeWidth={0.6}>
+        <path d="M7.2 10.3 8 7.2 10.7 9.5 9.2 10.9Z" />
+        <path d="M11.4 12.9 14.4 11.3 16 14 13.4 14.9Z" />
+        <path d="M8.4 15.8 11.4 15.5 10.7 18.7Z" />
+      </g>
+      <g fill="currentColor" fillOpacity={0.34} strokeWidth={0.45}>
+        <path d="M8 7.2 9.2 10.9 10.7 9.5Z" />
+        <path d="M14.4 11.3 13.4 14.9 16 14Z" />
+        <path d="M8.4 15.8 10.7 18.7 10.1 15.65Z" />
+      </g>
+
+      {/* Rivets */}
+      <g fill="currentColor" fillOpacity={0.24} strokeWidth={0.45}>
+        <circle cx={14.1} cy={7.9} r={0.65} />
+        <circle cx={6.7} cy={13.2} r={0.48} />
+        <circle cx={16.9} cy={16} r={0.46} />
+      </g>
+    </svg>
+  );
+};
 
 export const GamepadIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
