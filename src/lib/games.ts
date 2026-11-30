@@ -99,7 +99,7 @@ export const GAMES: Record<GameType, GameMeta> = {
     difficulty: "Easy",
     costPerTurn: 1,
     accent: "#48d9a0",
-    payout: "Win +$2 · Perfect +$5",
+    payout: "Perfect run +$5",
   },
   minesweeper: {
     id: "minesweeper",

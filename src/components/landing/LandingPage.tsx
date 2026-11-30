@@ -1,7 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { GAME_ICONS } from '@/components/games/iconMap';
@@ -89,9 +90,14 @@ const STEPS = [
 ];
 
 export default function LandingPage() {
+  const router = useRouter();
   const { username, isAuthLoaded } = useGameCurrency();
   const signedIn = isAuthLoaded && username !== 'Player';
   const bentoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (signedIn) router.replace('/arcade');
+  }, [router, signedIn]);
 
   useLayoutEffect(() => {
     const bento = bentoRef.current;
@@ -151,7 +157,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col relative">
+    <div className="md:min-h-screen max-h-fit flex flex-col relative">
       {/* ------------------------------- nav ------------------------------- */}
       <nav className=" z-50 bg-black/70 backdrop-blur-md border-b border-green-500/15">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
@@ -197,7 +203,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ------------------------------- hero ------------------------------ */}
-      <header className="relative z-10 h-[85vh]">
+      <header className="relative z-10 lg:h-[85vh]">
         <div className="mx-auto max-w-280 px-6 pb-6 pt-8 text-center sm:pb-6 sm:pt-8 lg:pb-8 lg:pt-10 xl:pb-12 xl:pt-18">
           {/* <span className="mb-7 inline-flex items-center rounded-full border border-[#1d2b23] bg-[#0b130f] px-4 py-2 font-mono text-xs font-medium text-[#3df5a0]">
             6 games · 1 shared wallet
