@@ -40,6 +40,8 @@ export const DIFFICULTY_STYLES: Record<GameMeta["difficulty"], string> = {
   Easy:   "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
 };
 
+export const SNAKE_APPLE_PAYOUT = 0.25;
+
 /**
  * Single source of truth for the six arcade games.
  * The landing page, arcade hub, /arcade/[game] router and GameNav all read
@@ -88,7 +90,7 @@ export const GAMES: Record<GameType, GameMeta> = {
     difficulty: "Medium",
     costPerTurn: 1,
     accent: "#82f5b0",
-    payout: "$0.5 / apple",
+    payout: `$${SNAKE_APPLE_PAYOUT.toFixed(2)} / apple`,
   },
   memory: {
     id: "memory",

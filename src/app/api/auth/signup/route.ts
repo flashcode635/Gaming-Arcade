@@ -1,3 +1,4 @@
+import { issuePlayerToken } from '@/lib/player-session';
 import { NextResponse, type NextRequest } from 'next/server';
 import { userRepository } from '@/lib/users';
 import { hashPassword, toPublicUser, validatePassword, validateUsername } from '@/lib/auth';
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { ok: true, user: toPublicUser({ username, createdAt }), balance: startingBalance },
+      { ok: true, token: issuePlayerToken(username, hash), user: toPublicUser({ username, createdAt }), balance: startingBalance },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {

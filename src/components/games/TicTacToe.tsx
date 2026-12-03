@@ -1,5 +1,6 @@
 "use client";
 
+import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
 import { useState, useCallback } from 'react';
@@ -14,70 +15,10 @@ const GAME_COST = 1;
 const WIN_PAYOUT = 2 * GAME_COST;
 const DRAW_REFUND = GAME_COST;
 
-const WINNING_COMBOS = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
-];
-
-const checkWinner = (board: Board): Cell => {
-  for (const [a, b, c] of WINNING_COMBOS) {
-    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-      return board[a];
-    }
-  }
-  return null;
-};
-
-const minimax = (board: Board, isMaximizing: boolean): number => {
-  const winner = checkWinner(board);
-  if (winner === 'O') return 10;
-  if (winner === 'X') return -10;
-  if (board.every(cell => cell !== null)) return 0;
-
-  if (isMaximizing) {
-    let bestScore = -Infinity;
-    for (let i = 0; i < 9; i++) {
-      if (board[i] === null) {
-        board[i] = 'O';
-        const score = minimax(board, false);
-        board[i] = null;
-        bestScore = Math.max(score, bestScore);
-      }
-    }
-    return bestScore;
-  } else {
-    let bestScore = Infinity;
-    for (let i = 0; i < 9; i++) {
-      if (board[i] === null) {
-        board[i] = 'X';
-        const score = minimax(board, true);
-        board[i] = null;
-        bestScore = Math.min(score, bestScore);
-      }
-    }
-    return bestScore;
-  }
-};
-
-const getBestMove = (board: Board): number => {
-  let bestScore = -Infinity;
-  let bestMove = -1;
-  for (let i = 0; i < 9; i++) {
-    if (board[i] === null) {
-      board[i] = 'O';
-      const score = minimax(board, false);
-      board[i] = null;
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = i;
-      }
-    }
-  }
-  return bestMove;
-};
+import { WINNING_COMBOS, checkWinner, getBestMove } from '@/lib/play/tictactoe';
 
 export default function TicTacToe() {
+  const {signed, send} = useSavedGame('tictactoe');
   const { balance, addBalance, deductBalance } = useGameCurrency();
   const [board, setBoard] = useState<Board>(Array(9).fill(null));
   const [isGameActive, setIsGameActive] = useState(false);
@@ -99,10 +40,21 @@ export default function TicTacToe() {
     return null;
   }, []);
 
-  const handleClick = (index: number) => {
+  const handleClick = async (index: number) => {
     if (!isGameActive || board[index] || winner || isDraw) return;
     if (gameMode === 'ai' && !isXTurn) return;
 
+    if (signed) {
+      const reply=await send(false,{cell:index});
+      if (!reply?.board) return;
+      const next=reply.board;
+      setBoard(next);
+      const winning=checkWinner(next);
+      if (winning) {setWinLine(findWinLine(next)); setScores(s=>({...s,[winning]:s[winning]+1}));}
+      else if (!next.includes(null)) setScores(s=>({...s,draws:s.draws+1}));
+      if (gameMode==='pvp') setIsXTurn(!isXTurn);
+      return;
+    }
     const newBoard = [...board];
     newBoard[index] = isXTurn ? 'X' : 'O';
     setBoard(newBoard);
@@ -144,8 +96,8 @@ export default function TicTacToe() {
     }
   };
 
-  const startRound = () => {
-    if (gameMode === 'ai' && !deductBalance(GAME_COST)) return;
+  const startRound = async () => {
+    if (signed ? !await send(true,{mode:gameMode}) : gameMode === 'ai' && !deductBalance(GAME_COST)) return;
     setBoard(Array(9).fill(null));
     setIsXTurn(true);
     setWinLine(null);

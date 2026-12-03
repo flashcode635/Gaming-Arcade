@@ -11,6 +11,7 @@ import {
   DIFFICULTY_TIME_LIMITS,
   generatePuzzle,
 } from './sudokuLogic';
+import { useSavedGame } from '@/hooks/useSavedGame';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 
 /** Registry promise: every new game costs $1, solving pays $5. */
@@ -18,6 +19,7 @@ const SUDOKU_COST = 1;
 export const SUDOKU_WIN_PAYOUT = 5;
 
 export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
+  const {signed,send}=useSavedGame('sudoku');
   const { balance, deductBalance } = useGameCurrency();
   const [hasStarted, setHasStarted] = useState(false);
   const [board, setBoard] = useState<Board>([]);
@@ -42,9 +44,10 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
   const isPlayable = hasStarted && !won && !timeUp && !gameOver && !isPaused;
 
   /** Every playable Sudoku round requires a successful entry debit. */
-  const startNewGame = useCallback((diff: Difficulty) => {
-    if (!deductBalance(SUDOKU_COST)) return;
-    const { puzzle, solution: sol } = generatePuzzle(diff);
+  const startNewGame = useCallback(async (diff: Difficulty) => {
+    const reply = signed ? await send(true,{difficulty:diff}) : null;
+    if (signed ? !reply?.puzzle : !deductBalance(SUDOKU_COST)) return;
+    const { puzzle, solution: sol } = reply?.puzzle ? {puzzle:reply.puzzle,solution:[]} : generatePuzzle(diff);
     setBoard(puzzle);
     setSolution(sol);
     setGiven(puzzle.map(row => row.map(cell => cell !== null)));
@@ -61,7 +64,7 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     setTimer(DIFFICULTY_TIME_LIMITS[diff]);
     setIsRunning(true);
     setHasStarted(true);
-  }, [deductBalance]);
+  }, [deductBalance,signed,send]);
 
   // Countdown timer
   useEffect(() => {
@@ -83,7 +86,7 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
 
   const pushHistory = () => {
     setHistory(prev => [
-      ...prev,
+      ...prev.slice(-255),
       {
         board: board.map(r => [...r]),
         notes: { ...notes },
@@ -109,7 +112,7 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     setSelectedCell([row, col]);
   };
 
-  const handleNumberInput = (num: number) => {
+  const handleNumberInput = async (num: number) => {
     if (!isPlayable || !selectedCell) return;
     const [row, col] = selectedCell;
     if (given[row][col]) return;
@@ -136,16 +139,18 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     }
 
     if (board[row][col] === num) return;
-    pushHistory();
 
     const newBoard = board.map(r => [...r]);
     newBoard[row][col] = num;
+    const reply = signed ? await send(false,{row,col,value:num}) : null;
+    if (signed && !reply) return;
+    pushHistory();
     setBoard(newBoard);
     clearNote(key);
 
-    if (num !== solution[row][col]) {
+    if (reply ? !reply.correct : num !== solution[row][col]) {
       setErrors(prev => new Set(prev).add(key));
-      const nextErrorCount = errorCount + 1;
+      const nextErrorCount = reply?.errors ?? errorCount + 1;
       setErrorCount(nextErrorCount);
       // Three strikes — the round ends right here (event-driven, no effect).
       if (nextErrorCount >= MAX_ERRORS) setIsRunning(false);
@@ -156,7 +161,7 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
         return next;
       });
       // Win check lives with the move that can complete the grid.
-      const solved = newBoard.every((row, ri) =>
+      const solved = reply ? reply.solved : newBoard.every((row, ri) =>
         row.every((cell, ci) => cell === solution[ri][ci])
       );
       if (solved) {
@@ -166,13 +171,14 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     }
   };
 
-  const eraseSelectedCell = () => {
+  const eraseSelectedCell = async () => {
     if (!isPlayable || !selectedCell) return;
     const [row, col] = selectedCell;
     if (given[row]?.[col]) return;
 
     const key = `${row}-${col}`;
     if (!board[row][col] && !notes[key]) return;
+    if (signed && board[row][col] && !await send(false,{row,col,value:null})) return;
 
     pushHistory();
 
@@ -187,9 +193,11 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     });
   };
 
-  const undo = () => {
+  const undo = async () => {
     if (!isPlayable || history.length === 0) return;
     const snapshot = history[history.length - 1];
+    const boardChanged = board.some((line,r)=>line.some((v,c)=>v!==snapshot.board[r][c]));
+    if (signed && boardChanged && !await send(false,{undo:true})) return;
     setBoard(snapshot.board);
     setNotes(snapshot.notes);
     setErrors(snapshot.errors);
@@ -203,8 +211,9 @@ export function useSudokuGame(initialDifficulty: Difficulty = 'medium') {
     if (isPlayable) setNotesMode(prev => !prev);
   };
 
-  const togglePause = () => {
+  const togglePause = async () => {
     if (won || timeUp || gameOver) return;
+    if (signed && !await send(false,{pause:!isPaused})) return;
     setIsPaused(prev => !prev);
   };
 

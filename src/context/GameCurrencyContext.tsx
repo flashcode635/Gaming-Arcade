@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, ReactNode } from 'react';
 import { clearStoredUser, getStoredState, setStoredBalance, setStoredUser } from '@/lib/storage/idb';
-import { SIGNUP_BONUS, TRIAL_BALANCE } from '@/lib/wallet-constants';
+import { TRIAL_BALANCE } from '@/lib/wallet-constants';
 import { LOGOUT_UNDO_MS } from '@/lib/wallet-constants';
 
 interface GameCurrencyContextType {
+  displayedBalance: number;
+  setPlinkoDisplayOffset: Dispatch<SetStateAction<number>>;
   balance: number;
   /** Wallet snapshot taken once at page load — the "even" line for profit bars and resets. */
   sessionBaseline: number | null;
@@ -12,6 +14,7 @@ interface GameCurrencyContextType {
   isAuthLoaded: boolean;
   /** False while browsing in guest trial mode. */
   isSignedIn: boolean;
+  token?: string;
   addBalance: (amount: number) => void;
   deductBalance: (amount: number) => boolean;
   /** Direct balance write — used by Plinko. */
@@ -22,10 +25,10 @@ interface GameCurrencyContextType {
    * across the app. When `options.balance` is provided the wallet is replaced
    * with it (signup bonus / balance restored from MongoDB on login).
    */
-  loginUser: (username: string, options?: { balance?: number }) => void;
+  loginUser: (username: string, options?: { balance?: number; token?: string }) => void;
   /**
    * Gmail-style soft logout: switches to the $50 guest trial right away, then
-   * waits LOGOUT_UNDO_MS before syncing the old wallet to MongoDB. Pair with
+   * keeps a local snapshot during the undo window. Pair with
    * an Undo toast — `undoLogout()` inside the window restores everything.
    */
   beginLogout: () => void;
@@ -52,6 +55,7 @@ interface WalletState {
 }
 
 interface LogoutSnapshot {
+  token?: string;
   username: string;
   balance: number;
   expiresAt: number;
@@ -69,10 +73,12 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
     sessionBaseline: null,
     isAuthLoaded: false,
   });
+  const [token, setToken] = useState<string>();
+  const [plinkoDisplayOffset, setPlinkoDisplayOffset] = useState(0);
   const balanceRef = useRef(TRIAL_BALANCE);
   const usernameRef = useRef(GUEST_NAME);
   const hasLocalMutationRef = useRef(false);
-  /** Pending soft logout — committed (server sync) when the undo window ends. */
+  /** Keeps the previous player available during the logout undo window. */
   const pendingLogoutRef = useRef<{ timer: ReturnType<typeof setTimeout>; snapshot: LogoutSnapshot } | null>(null);
 
   const { balance, username, sessionBaseline, isAuthLoaded } = wallet;
@@ -83,21 +89,26 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     void getStoredState()
-      .then(({ balance: storedBalance, user: storedUser }) => {
+      .then(async ({ balance: storedBalance, user: storedUser }) => {
+        if (storedUser?.token) {
+          const res = await fetch('/api/auth/balance', {headers:{Authorization:'Bearer '+storedUser.token},cache:'no-store'}).catch(()=>null);
+          if (!active || hasLocalMutationRef.current) return;
+          if (res?.ok) storedBalance = (await res.json()).balance;
+          else if (res?.status === 401) { storedUser = null; storedBalance = TRIAL_BALANCE; await clearStoredUser(); await setStoredBalance(TRIAL_BALANCE); }
+          // During an outage keep the signed-in profile and display its cached balance.
+        }
         if (!active) return;
         if (hasLocalMutationRef.current) {
           setWallet(current => ({ ...current, isAuthLoaded: true }));
           return;
         }
 
+        const validSession = Boolean(storedUser?.token);
         const hydratedBalance = normalizeCurrency(
-          typeof storedBalance === 'number'
-            ? storedBalance
-            : storedUser?.username
-              ? SIGNUP_BONUS
-              : TRIAL_BALANCE,
+          storedUser && !validSession ? TRIAL_BALANCE : storedBalance ?? TRIAL_BALANCE
         );
-        const hydratedUsername = storedUser?.username || GUEST_NAME;
+        const hydratedUsername = validSession ? storedUser!.username : GUEST_NAME;
+        setToken(storedUser?.token);
         balanceRef.current = hydratedBalance;
         usernameRef.current = hydratedUsername;
         setWallet({
@@ -152,12 +163,13 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
     setWallet(current => ({ ...current, username: name }));
   }, []);
 
-  const loginUser = useCallback((name: string, options?: { balance?: number }) => {
-    // Signing back in (or an Undo) cancels any pending logout sync.
+  const loginUser = useCallback((name: string, options?: { balance?: number; token?: string }) => {
+    // Signing in clears any pending logout snapshot.
     cancelPendingLogout();
     usernameRef.current = name;
-    setWallet(current => ({ ...current, username: name }));
-    void setStoredUser(name).catch(() => {
+    setWallet(current => ({ ...current, username: name, isAuthLoaded:true }));
+    setToken(options?.token);
+    void setStoredUser(name, options?.token).catch(() => {
       console.error('Could not save the player profile to IndexedDB.');
     });
     if (typeof options?.balance === 'number' && Number.isFinite(options.balance)) {
@@ -173,6 +185,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
 
   /** Switches the UI to the guest trial without touching the server. */
   const enterGuestMode = useCallback(() => {
+    setToken(undefined);
     usernameRef.current = GUEST_NAME;
     setWallet(current => ({ ...current, username: GUEST_NAME }));
     void clearStoredUser().catch(() => {
@@ -191,19 +204,14 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
     const snapshot: LogoutSnapshot = {
       username: usernameRef.current,
       balance: balanceRef.current,
+      token,
       expiresAt: Date.now() + LOGOUT_UNDO_MS,
     };
     try {
       sessionStorage.setItem(LOGOUT_SNAPSHOT_KEY, JSON.stringify(snapshot));
     } catch {
-      // The immediate server sync still protects the wallet if storage is unavailable.
+      // Undo remains available in memory when storage is unavailable.
     }
-    void fetch('/api/auth/balance', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(snapshot),
-      keepalive: true,
-    }).catch(() => undefined);
     enterGuestMode();
 
     const timer = setTimeout(() => {
@@ -211,7 +219,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
       clearLogoutSnapshot();
     }, LOGOUT_UNDO_MS);
     pendingLogoutRef.current = { timer, snapshot };
-  }, [cancelPendingLogout, enterGuestMode]);
+  }, [cancelPendingLogout, enterGuestMode, token]);
 
   const undoLogout = useCallback(() => {
     const pending = pendingLogoutRef.current;
@@ -229,6 +237,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
         ) {
           snapshot = {
             username: stored.username,
+            token: stored.token,
             balance: normalizeCurrency(stored.balance),
             expiresAt: stored.expiresAt,
           };
@@ -242,14 +251,14 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
       return;
     }
     cancelPendingLogout();
-    loginUser(snapshot.username, { balance: snapshot.balance });
+    loginUser(snapshot.username, { balance: snapshot.balance, token: snapshot.token });
   }, [cancelPendingLogout, loginUser]);
 
-  const isSignedIn = isAuthLoaded && username !== GUEST_NAME;
+  const isSignedIn = isAuthLoaded && Boolean(token);
 
   return (
     <GameCurrencyContext.Provider
-      value={{ balance, sessionBaseline, username, isAuthLoaded, isSignedIn, addBalance, deductBalance, setBalance, setUsername, loginUser, beginLogout, undoLogout }}
+      value={{ displayedBalance: balance + plinkoDisplayOffset, setPlinkoDisplayOffset, token, balance, sessionBaseline, username, isAuthLoaded, isSignedIn, addBalance, deductBalance, setBalance, setUsername, loginUser, beginLogout, undoLogout }}
     >
       {children}
     </GameCurrencyContext.Provider>

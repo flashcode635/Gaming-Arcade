@@ -1,6 +1,8 @@
 "use client";
 
+import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
+import { SNAKE_APPLE_PAYOUT } from '@/lib/games';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ResetIcon } from '../../assets/svg/Icons';
@@ -11,13 +13,13 @@ type Position = { x: number; y: number };
 type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 
 const GRID_SIZE = 20;
-const CELL_SIZE = 20;
+const CELL_PERCENT = 100 / GRID_SIZE;
+const HEAD_ROTATION: Record<Direction, number> = { UP: -90, DOWN: 90, LEFT: 180, RIGHT: 0 };
 const INITIAL_SPEED = 150;
 const GAME_COST = 1;
-/** Registry payout promise: "$0.5 / apple" — credited live as apples are eaten. */
-const APPLE_PAYOUT = 0.5;
 
 export default function Snake() {
+  const {signed, send} = useSavedGame('snake');
   const { balance, deductBalance, addBalance } = useGameCurrency();
   const [snake, setSnake] = useState<Position[]>([{ x: 10, y: 10 }]);
   const [food, setFood] = useState<Position>({ x: 15, y: 15 });
@@ -29,21 +31,19 @@ export default function Snake() {
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
   const [speed, setSpeed] = useState(INITIAL_SPEED);
+  const pendingSteps = useRef<Direction[]>([]);
   const directionRef = useRef<Direction>('RIGHT');
-  const gameLoopRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const creditedApplesRef = useRef(0);
 
-  // $0.5 per apple, credited live. Derived from score (+10 per apple) in an
-  // effect instead of the moveSnake updater so StrictMode can never
-  // double-credit a payout inside a render-phase updater.
+  // Credit each scored apple once, including when effects are replayed.
   useEffect(() => {
     const apples = Math.floor(score / 10);
     const uncredited = apples - creditedApplesRef.current;
     if (uncredited > 0) {
       creditedApplesRef.current = apples;
-      addBalance(uncredited * APPLE_PAYOUT);
+      if (!signed) addBalance(uncredited * SNAKE_APPLE_PAYOUT);
     }
-  }, [score, addBalance]);
+  }, [score, addBalance, signed]);
 
   /**
    * Picks a random FREE cell for the next apple. Returns null when the snake
@@ -64,12 +64,14 @@ export default function Snake() {
     return { x: pick % GRID_SIZE, y: Math.floor(pick / GRID_SIZE) };
   }, []);
 
-  const resetGame = useCallback(() => {
-    if (!deductBalance(GAME_COST)) return false;
+  const resetGame = useCallback(async () => {
+    const reply = signed ? await send(true) : null;
+    if (signed ? !reply : !deductBalance(GAME_COST)) return false;
+    pendingSteps.current=[];
     creditedApplesRef.current = 0;
     const initialSnake = [{ x: 10, y: 10 }];
     setSnake(initialSnake);
-    setFood(generateFood(initialSnake) ?? { x: 15, y: 15 });
+    setFood(reply?.food !== undefined ? {x:reply.food%20,y:Math.floor(reply.food/20)} : generateFood(initialSnake) ?? { x: 15, y: 15 });
     setDirection('RIGHT');
     directionRef.current = 'RIGHT';
     setGameOver(false);
@@ -79,66 +81,71 @@ export default function Snake() {
     setIsRunning(true);
     setIsGameActive(true);
     return true;
-  }, [generateFood, deductBalance]);
+  }, [generateFood, deductBalance,signed,send]);
 
-  const moveSnake = useCallback(() => {
-    setSnake(prevSnake => {
-      const head = { ...prevSnake[0] };
-      const dir = directionRef.current;
+  const moveSnake = useCallback(async () => {
+    const head = { ...snake[0] };
+    const dir = directionRef.current;
 
-      switch (dir) {
-        case 'UP': head.y -= 1; break;
-        case 'DOWN': head.y += 1; break;
-        case 'LEFT': head.x -= 1; break;
-        case 'RIGHT': head.x += 1; break;
+    switch (dir) {
+      case 'UP': head.y -= 1; break;
+      case 'DOWN': head.y += 1; break;
+      case 'LEFT': head.x -= 1; break;
+      case 'RIGHT': head.x += 1; break;
+    }
+
+    let nextFoodCell: number | undefined;
+    if (signed) {
+      pendingSteps.current.push(dir);
+      const collision = head.x<0 || head.y<0 || head.x>=20 || head.y>=20 || snake.some(s=>s.x===head.x && s.y===head.y);
+      if (collision || (head.x===food.x && head.y===food.y) || pendingSteps.current.length>=256) {
+        const reply=await send(false,{directions:pendingSteps.current});
+        if (!reply) {setIsRunning(false); pendingSteps.current.pop(); return;}
+        pendingSteps.current=[];
+        nextFoodCell=reply.food;
       }
+    }
+    if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+      setGameOver(true);
+      setIsRunning(false);
+      setHighScore(prev => Math.max(prev, score));
+      return;
+    }
 
-      if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
-        setGameOver(true);
+    if (snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+      setGameOver(true);
+      setIsRunning(false);
+      setHighScore(prev => Math.max(prev, score));
+      return;
+    }
+
+    const newSnake = [head, ...snake];
+
+    if (head.x === food.x && head.y === food.y) {
+      setScore(prev => prev + 10);
+      setSpeed(prev => Math.max(50, prev - 3));
+
+      // The next apple spawns immediately — as long as a free cell exists.
+      const nextFood = nextFoodCell === undefined ? generateFood(newSnake) : nextFoodCell<0 ? null : {x:nextFoodCell%20,y:Math.floor(nextFoodCell/20)};
+      if (nextFood === null) {
+        // Board fully covered: victory, no more apples to place.
+        setGameWon(true);
         setIsRunning(false);
-        setHighScore(prev => Math.max(prev, score));
-        return prevSnake;
-      }
-
-      if (prevSnake.some(seg => seg.x === head.x && seg.y === head.y)) {
-        setGameOver(true);
-        setIsRunning(false);
-        setHighScore(prev => Math.max(prev, score));
-        return prevSnake;
-      }
-
-      const newSnake = [head, ...prevSnake];
-
-      if (head.x === food.x && head.y === food.y) {
-        setScore(prev => prev + 10);
-        setSpeed(prev => Math.max(50, prev - 3));
-
-        // The next apple spawns immediately — as long as a free cell exists.
-        const nextFood = generateFood(newSnake);
-        if (nextFood === null) {
-          // Board fully covered: victory, no more apples to place.
-          setGameWon(true);
-          setIsRunning(false);
-          setHighScore(prev => Math.max(prev, score + 10));
-          setFood(prevFood => prevFood);
-        } else {
-          setFood(nextFood);
-        }
+        setHighScore(prev => Math.max(prev, score + 10));
       } else {
-        newSnake.pop();
+        setFood(nextFood);
       }
+    } else {
+      newSnake.pop();
+    }
 
-      return newSnake;
-    });
-  }, [food, generateFood, score]);
+    setSnake(newSnake);
+  }, [food, generateFood, score, snake,signed,send]);
 
   useEffect(() => {
-    if (isRunning && !gameOver && !gameWon) {
-      gameLoopRef.current = setInterval(moveSnake, speed);
-    }
-    return () => {
-      if (gameLoopRef.current) clearInterval(gameLoopRef.current);
-    };
+    if (!isRunning || gameOver || gameWon) return;
+    const tick = setTimeout(moveSnake, speed);
+    return () => clearTimeout(tick);
   }, [isRunning, gameOver, gameWon, moveSnake, speed]);
 
   useEffect(() => {
@@ -198,7 +205,7 @@ export default function Snake() {
   };
 
   return (
-    <div className="max-h-screen flex flex-col items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
+    <div className="flex flex-col items-center px-2 py-4 sm:px-4">
       <div className="backdrop-blur-sm  p-3 sm:p-6 max-w-lg w-full lg:max-w-5xl lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
         <div className="flex items-center justify-between mb-3 sm:mb-4 lg:col-start-1 lg:row-start-1">
           <div className="text-center">
@@ -215,54 +222,65 @@ export default function Snake() {
           </div>
         </div>
 
-        <div className="flex justify-center mb-3 sm:mb-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mb-0">
+        <div className="flex items-start justify-center mb-3 sm:mb-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mb-0">
           <div
-            className="relative border-2 border-green-500/30 rounded-lg overflow-hidden max-w-full"
-            style={{ width: GRID_SIZE * CELL_SIZE, height: GRID_SIZE * CELL_SIZE, background: '#000000' }}
+            className="relative aspect-square w-full max-w-100 overflow-hidden rounded-lg border-2 border-green-500/30 bg-[#071510] lg:max-w-120"
+            style={{
+              backgroundImage: 'linear-gradient(to right, #34d39915 1px, transparent 1px), linear-gradient(to bottom, #34d39915 1px, transparent 1px)',
+              backgroundSize: `${CELL_PERCENT}% ${CELL_PERCENT}%`,
+            }}
           >
-            {Array.from({ length: GRID_SIZE }).map((_, i) => (
-              <div key={`vl-${i}`}>
+            {snake.map((segment, index) => {
+              const isHead = index === 0;
+              return (
                 <div
-                  className="absolute top-0 bottom-0 border-l border-green-500/5"
-                  style={{ left: i * CELL_SIZE }}
-                />
-                <div
-                  className="absolute left-0 right-0 border-t border-cyan-500/5"
-                  style={{ top: i * CELL_SIZE }}
-                />
-              </div>
-            ))}
+                  key={index}
+                  aria-hidden="true"
+                  className="absolute p-px"
+                  style={{
+                    left: `${segment.x * CELL_PERCENT}%`,
+                    top: `${segment.y * CELL_PERCENT}%`,
+                    width: `${CELL_PERCENT}%`,
+                    height: `${CELL_PERCENT}%`,
+                    rotate: isHead ? `${HEAD_ROTATION[direction]}deg` : undefined,
+                  }}
+                >
+                  {isHead ? (
+                    <div className="relative size-full rounded-[35%_50%_50%_35%] bg-linear-to-r from-emerald-500 to-lime-300 shadow-[0_0_8px_#4ade8070]">
+                      <span className="absolute top-[19%] right-[23%] size-[22%] rounded-full border border-lime-100 bg-emerald-950" />
+                      <span className="absolute right-[23%] bottom-[19%] size-[22%] rounded-full border border-lime-100 bg-emerald-950" />
+                    </div>
+                  ) : (
+                    <div className="size-full rounded-[30%] bg-linear-to-br from-emerald-300 to-emerald-700 inset-shadow-sm inset-shadow-emerald-200/40" />
+                  )}
+                </div>
+              );
+            })}
 
-            {snake.map((segment, index) => (
+            {!gameWon && (
               <div
-                key={index}
-                className={`absolute rounded-sm ${index === 0 ? 'bg-green-400 shadow-lg shadow-green-500/50' : 'bg-green-500'}`}
+                aria-hidden="true"
+                className="absolute drop-shadow-[0_0_4px_#f43f5e80]"
                 style={{
-                  left: segment.x * CELL_SIZE + 1,
-                  top: segment.y * CELL_SIZE + 1,
-                  width: CELL_SIZE - 2,
-                  height: CELL_SIZE - 2,
-                  opacity: 1 - (index / snake.length) * 0.4,
+                  left: `${food.x * CELL_PERCENT}%`,
+                  top: `${food.y * CELL_PERCENT}%`,
+                  width: `${CELL_PERCENT}%`,
+                  height: `${CELL_PERCENT}%`,
                 }}
-              />
-            ))}
-
-            <div
-              className="absolute rounded-full bg-cyan-400 animate-pulse-neon"
-              style={{
-                left: food.x * CELL_SIZE + 2,
-                top: food.y * CELL_SIZE + 2,
-                width: CELL_SIZE - 4,
-                height: CELL_SIZE - 4,
-                boxShadow: '0 0 10px rgba(0, 229, 255, 0.6)',
-              }}
-            />
+              >
+                <span className="absolute top-[7%] left-[47%] h-[25%] w-[9%] -rotate-12 rounded-full bg-amber-300" />
+                <span className="absolute top-[7%] left-[53%] h-[19%] w-[30%] -rotate-30 rounded-[70%_10%] bg-lime-400" />
+                <span className="absolute inset-x-[10%] top-[29%] bottom-[8%] rounded-[38%_38%_46%_46%] bg-linear-to-br from-red-400 via-red-500 to-rose-800">
+                  <span className="absolute top-[16%] left-[17%] h-[38%] w-[19%] rotate-24 rounded-full bg-red-100/70" />
+                </span>
+              </div>
+            )}
 
             {gameOver && (
               <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center">
                 <p className="text-green-400 text-2xl font-bold mb-2">Game Over!</p>
                 <p className="text-white text-lg">Score: {score}</p>
-                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * APPLE_PAYOUT).toFixed(2)}</p>
+                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)}</p>
                 <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
@@ -278,7 +296,7 @@ export default function Snake() {
                 <p className="text-cyan-400 text-2xl font-bold mb-1">You Win!</p>
                 <p className="text-green-400 text-sm mb-2">You covered the whole board!</p>
                 <p className="text-white text-lg">Score: {score}</p>
-                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * APPLE_PAYOUT).toFixed(2)}</p>
+                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)}</p>
                 <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
@@ -296,13 +314,16 @@ export default function Snake() {
                 <p className="text-gray-400 text-sm mb-4">Press Space or tap Start</p>
                 <GameStartButton
                   onClick={() => {
-                    if (resetGame()) setIsRunning(true);
+                    void resetGame();
                   }}
                   disabled={balance < GAME_COST}
                   className="w-auto lg:hidden"
                 >
                   {balance >= GAME_COST ? `Start Game (-$${GAME_COST})` : 'Not Enough Credits'}
                 </GameStartButton>
+                <p className="mt-3 text-center text-xs text-gray-400">
+                  Every apple pays ${SNAKE_APPLE_PAYOUT.toFixed(2)}
+                </p>
               </div>
             )}
           </div>
@@ -346,7 +367,7 @@ export default function Snake() {
             <div></div>
           </div>
 
-          <div className="flex gap-2 sm:gap-3">
+          <div className="sm:flex gap-2 sm:gap-3 hidden ">
             <GameStartButton
               onClick={resetGame}
               disabled={balance < GAME_COST}
@@ -363,9 +384,7 @@ export default function Snake() {
             </GameStartButton>
           </div>
 
-          {/* <p className="text-gray-600 text-xs text-center mt-3">
-            Use Arrow Keys / WASD to move • Space to pause • Every apple pays $0.50
-          </p> */}
+
         </div>
       </div>
     </div>

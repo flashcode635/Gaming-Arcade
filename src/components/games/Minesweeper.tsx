@@ -1,5 +1,6 @@
 "use client";
 
+import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
 import { useState } from 'react';
@@ -24,6 +25,7 @@ const TOTAL_CELLS = GRID_SIZE * GRID_SIZE;
 const TOTAL_GEMS = TOTAL_CELLS - TOTAL_MINES;
 
 export default function Minesweeper() {
+  const {signed, send} = useSavedGame('minesweeper');
   const { balance, addBalance, deductBalance } = useGameCurrency();
   const [grid, setGrid] = useState<Cell[][]>([]);
   const [gameStarted, setGameStarted] = useState(false);
@@ -59,10 +61,10 @@ export default function Minesweeper() {
     return newGrid;
   };
 
-  const startGame = () => {
+  const startGame = async () => {
     if (balance < betAmount) return;
     
-    const success = deductBalance(betAmount);
+    const success = signed ? await send(true,{mode,bet:betAmount}) : deductBalance(betAmount);
     if (!success) return;
 
     const newGrid = initializeGrid();
@@ -75,12 +77,18 @@ export default function Minesweeper() {
     setGameResult(null);
   };
 
-  const revealCell = (row: number, col: number) => {
+  const revealCell = async (row: number, col: number) => {
     if (!gameStarted || gameOver) return;
     if (grid[row][col].state !== 'hidden') return;
 
     const newGrid = grid.map(r => r.map(c => ({ ...c })));
     const cell = newGrid[row][col];
+    if (signed) {
+      const reply = await send(false,{cell:row*GRID_SIZE+col});
+      if (!reply) return;
+      cell.content = reply.mine ? 'mine' : 'gem';
+      if (reply.mines) newGrid.forEach((line,r)=>line.forEach((c,i)=>{c.content=reply.mines!.includes(r*GRID_SIZE+i)?'mine':'gem'}));
+    }
 
     if (cell.content === 'mine') {
       cell.state = 'revealed';
@@ -113,24 +121,26 @@ export default function Minesweeper() {
       setWinnings(finalWinnings);
       setGameOver(true);
       setGameResult('win');
-      addBalance(finalWinnings);
+      if (!signed) addBalance(finalWinnings);
     }
   };
 
-  const cashOut = () => {
+  const cashOut = async () => {
     if (!gameStarted || gameOver) return;
     
+    const reply = signed ? await send(false,{cashOut:true}) : null;
+    if (signed && !reply) return;
     const finalWinnings = gemsFound * (currentBet / 5);
     
     if (finalWinnings > 0) {
-      addBalance(finalWinnings);
+      if (!signed) addBalance(finalWinnings);
     }
     
     setWinnings(finalWinnings);
     setGameOver(true);
     setGameResult('win');
     
-    const newGrid = grid.map(r => r.map(c => ({ ...c, state: 'revealed' as CellState })));
+    const newGrid = grid.map((line,r) => line.map((c,i) => ({ ...c, content:reply?.mines ? (reply.mines.includes(r*5+i) ? 'mine' as const : 'gem' as const) : c.content, state: 'revealed' as CellState })));
     setGrid(newGrid);
   };
 

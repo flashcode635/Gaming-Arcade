@@ -1,22 +1,8 @@
 'use client';
 
-/**
- * usePlinkoGame — client controller for the server-authoritative Plinko flow.
- *
- * Money flow per drop (shared IndexedDB wallet, same as every other game):
- *   1. the bet (DROP_BET) is deducted IMMEDIATELY — every drop always costs;
- *   2. POST /api/plinko/drop { username, roundId } with Idempotency-Key:
- *      roundId — the server dedupes by that key, so one retry of the same
- *      drop can never book (or charge) twice;
- *   3. the returned path becomes an ActiveBall the canvas replays;
- *   4. when the animation finishes the payout is credited back;
- *   5. if both attempts fail the bet is refunded.
- * The server no longer owns a wallet — the client wallet is the only balance.
- */
-
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import {
-  DROP_BET,
+  DROP_BET, generatePath, pickSlotIndex, MULTIPLIERS,
   canAffordDrop,
   computeWaypoints,
   type BallPath,
@@ -82,11 +68,11 @@ interface UsePlinkoGameOptions {
 }
 
 export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
-  const { balance, addBalance, deductBalance } = useGameCurrency();
+  const { balance, addBalance, deductBalance,token,setBalance,setPlinkoDisplayOffset } = useGameCurrency();
 
+  const mounted = useRef(true);
   const ballsRef = useRef<ActiveBall[]>([]);
   const landEventsRef = useRef<LandEvent[]>([]);
-  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const inFlightRef = useRef(0);
   const [pendingCount, setPendingCount] = useState(0);
 
@@ -104,12 +90,12 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
   const settleBall = useCallback(
     (ball: ActiveBall) => {
       ballsRef.current = ballsRef.current.filter((b) => b.id !== ball.id);
-      timersRef.current.delete(ball.id);
+      setPlinkoDisplayOffset(offset => offset - ball.bet + (token ? ball.payout : 0));
       setPendingCount(ballsRef.current.length);
       const credited = readCreditedSet();
       credited.add(ball.id);
       persistCreditedSet(credited);
-      if (ball.payout > 0) addBalance(ball.payout);
+      if (!token && ball.payout > 0) addBalance(ball.payout);
       setLastWin(ball.multiplier);
       pushLandEvent({
         id: ball.id,
@@ -118,21 +104,21 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
         at: Date.now(),
       });
     },
-    [addBalance, pushLandEvent],
+    [addBalance, pushLandEvent,token,setPlinkoDisplayOffset],
   );
 
   const clearAllBalls = useCallback(() => {
-    timersRef.current.forEach((t) => clearTimeout(t));
-    timersRef.current.clear();
+    for (const ball of ballsRef.current) settleBall(ball);
     ballsRef.current = [];
     landEventsRef.current = [];
     setPendingCount(0);
-  }, []);
+  }, [settleBall]);
 
   // --- refresh the recent-rounds ledger (never touches the wallet) ---------
   const syncRounds = useCallback(async () => {
     try {
-      const res = await fetch(`/api/plinko/state?username=${encodeURIComponent(username)}`, {
+      if (!token) return;
+      const res = await fetch('/api/plinko/state', {headers:{Authorization:'Bearer '+token},
         cache: 'no-store',
       });
       const data = await res.json();
@@ -142,7 +128,7 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
     } catch {
       // offline — ledger refresh is cosmetic, ignore
     }
-  }, [username]);
+  }, [token]);
 
   // --- stale-while-revalidate (rounds ledger only) --------------------------
   // When the window regains focus or the network returns, quietly refresh the
@@ -162,50 +148,38 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
     };
   }, [syncRounds]);
 
-  // --- reload reconciliation ------------------------------------------------
-  // The bet is charged the moment a drop starts and the payout is credited
-  // when the animation ends. If the tab dies in between, the server already
-  // sealed the round but the payout was never credited — reconcile the last
-  // rounds against the localStorage ledger on every mount and pay what is
-  // still owed. Idempotent: rounds are marked credited BEFORE the money moves.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    let active=true;
+    void Promise.resolve().then(()=>{
+      if (!active) return;
+      if (token) return syncRounds();
       try {
-        const res = await fetch(`/api/plinko/state?username=${encodeURIComponent(username)}`, {
-          cache: 'no-store',
-        });
-        const data = await res.json();
-        if (cancelled || !data?.ok || !Array.isArray(data.rounds)) return;
-        setRecentRounds(data.rounds.slice(0, MAX_RECENT));
-
-        const credited = readCreditedSet();
-        let owed = 0;
-        for (const round of data.rounds as Array<{ id: string; payout: number }>) {
+        const rounds: RecentRound[]=JSON.parse(localStorage.getItem('neon-arcade:guest-rounds') ?? '[]');
+        setRecentRounds(rounds);
+        const credited=readCreditedSet();
+        let owed=0;
+        for(const round of rounds) {
           if (credited.has(round.id)) continue;
           credited.add(round.id);
-          if (round.payout > 0) owed += round.payout;
+          owed+=round.payout;
         }
         persistCreditedSet(credited);
-        if (owed > 0 && !cancelled) addBalance(owed);
-      } catch {
-        // offline — whatever is owed is reconciled on the next visit
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [username, addBalance]);
+        if (owed>0) addBalance(owed);
+      } catch { /* local history unavailable */ }
+    });
+    return ()=>{active=false;};
+  }, [token,syncRounds,addBalance]);
 
   // --- drop ----------------------------------------------------------------
   const drop = useCallback(async () => {
-    if (inFlightRef.current >= MAX_IN_FLIGHT) return;
+    if (inFlightRef.current >= (token ? 1 : MAX_IN_FLIGHT)) return;
     // Charge the wallet up-front — every single drop costs the bet.
-    if (!deductBalance(DROP_BET)) {
+    if (!token && !deductBalance(DROP_BET)) {
       setOutOfCredits(true);
       return;
     }
 
+    if (!token) setPlinkoDisplayOffset(offset => offset + DROP_BET);
     inFlightRef.current += 1;
     // Stripe-style idempotency: one UUID per drop, reused on every retry of
     // THIS drop. The server books the round under this key, so a retried
@@ -221,11 +195,16 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
       // Idempotency-Key so the server-side dedupe keeps them safe.
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
+          if (!token) {
+            const slotIndex=pickSlotIndex();
+            const multiplier=MULTIPLIERS[slotIndex];
+            return Response.json({ok:true,round:{id:roundId,slotIndex,multiplier,bet:DROP_BET,payout:DROP_BET*multiplier,path:generatePath(slotIndex)}});
+          }
           const res = await fetch('/api/plinko/drop', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Idempotency-Key': roundId,
+              'Idempotency-Key': roundId, Authorization:'Bearer '+token,
             },
             body: JSON.stringify({ username, roundId }),
           });
@@ -246,15 +225,30 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
       const res = await requestDrop();
       const data = await res.json().catch(() => undefined);
 
+      if (!mounted.current) return;
       if (!res.ok || !data?.ok || !data.round) {
         // Server refused — give the bet back so the player never loses money
         // on a drop that did not happen.
-        addBalance(DROP_BET);
+        if (!token) { addBalance(DROP_BET); setPlinkoDisplayOffset(offset => offset - DROP_BET); }
         if (res.status === 402) setOutOfCredits(true);
-        else setError('Server could not process the drop — bet refunded.');
+        else setError(data?.error ?? 'Could not confirm this drop.');
         return;
       }
 
+      if (token) {
+        // Keep committed funds available while each ball hides its own net result in the UI.
+        setPlinkoDisplayOffset(offset => offset + data.round.bet - data.round.payout);
+        setBalance(data.balance);
+      }
+      if (token) void syncRounds();
+      else {
+        const summary={...data.round,createdAt:new Date().toISOString()};
+        setRecentRounds(old=>[summary,...old].slice(0,MAX_RECENT));
+        try {
+          const old=JSON.parse(localStorage.getItem('neon-arcade:guest-rounds') ?? '[]');
+          localStorage.setItem('neon-arcade:guest-rounds',JSON.stringify([summary,...old].slice(0,MAX_RECENT)));
+        } catch { /* local storage unavailable */ }
+      }
       const round = data.round as {
         id: string;
         slotIndex: number;
@@ -282,34 +276,25 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
       ballsRef.current = [...ballsRef.current, ball];
       setPendingCount(ballsRef.current.length);
 
-      const timer = setTimeout(() => settleBall(ball), ball.anim.totalMs + 60);
-      timersRef.current.set(ball.id, timer);
+
     } catch {
-      addBalance(DROP_BET); // network error on both attempts — refund
-      setError('Network error — the bet was refunded.');
+      if (!mounted.current) return;
+      if (!token) { addBalance(DROP_BET); setPlinkoDisplayOffset(offset => offset - DROP_BET); } // network error on both attempts — refund
+      setError(token ? 'Could not confirm the drop. Refresh to check your wallet.' : 'Network error — the bet was refunded.');
     } finally {
       inFlightRef.current -= 1;
     }
-  }, [addBalance, deductBalance, geometryRef, settleBall, username]);
+  }, [addBalance, deductBalance, geometryRef, settleBall, username,token,setBalance,syncRounds,setPlinkoDisplayOffset]);
 
   // --- reset the board state without changing the shared wallet ------------
   const reset = useCallback(async () => {
-    try {
-      await fetch('/api/plinko/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username }),
-      });
-    } catch {
-      // reset endpoint is cosmetic — ignore network hiccups
-    }
     clearAllBalls();
     setLastWin(null);
     setTotalDrops(0);
     setRecentRounds([]);
     setOutOfCredits(false);
     setError(null);
-  }, [clearAllBalls, username]);
+  }, [clearAllBalls]);
 
   // --- geometry resync (called by the canvas on resize) --------------------
   const resyncGeometry = useCallback(() => {
@@ -321,17 +306,19 @@ export function usePlinkoGame({ username, geometryRef }: UsePlinkoGameOptions) {
 
   // --- cleanup ---------------------------------------------------------------
   useEffect(() => {
-    const timers = timersRef.current;
+    mounted.current=true;
+
     return () => {
-      timers.forEach((t) => clearTimeout(t));
-      timers.clear();
+      mounted.current=false;
+      setPlinkoDisplayOffset(0);
     };
-  }, []);
+  }, [setPlinkoDisplayOffset]);
 
   const canDrop = !outOfCredits && canAffordDrop(balance);
 
   return {
     ballsRef,
+    settleBall,
     landEventsRef,
     balance,
     lastWin,

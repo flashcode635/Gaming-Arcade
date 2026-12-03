@@ -1,20 +1,33 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { getState, sanitizeUsername } from '@/lib/plinkoStore';
+import { authenticatedPlayer } from '@/lib/player-session';
+import { getPrisma } from '@/lib/prisma';
+import { DROP_BET } from '@/engine/plinkoEngine';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-
-/**
- * GET /api/plinko/state?username=Player
- * Authoritative balance + recent round history (used to sync on mount/focus).
- */
-export async function GET(request: NextRequest) {
-  const username = sanitizeUsername(request.nextUrl.searchParams.get('username'));
-  try {
-    const state = await getState(username);
-    return NextResponse.json(state, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (err) {
-    console.error('[plinko/state] failed:', err);
-    return NextResponse.json({ ok: false, error: 'SERVER_ERROR' }, { status: 500 });
-  }
+export async function GET(request: Request) {
+  const player = await authenticatedPlayer(request);
+  if (!player) return Response.json({ ok: false }, { status: 401 });
+  const runs = await getPrisma().gameRun.findMany({
+    where: { userId: player.id, gameSlug: 'plinko', status: 'COMPLETED' },
+    orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+    take: 10,
+    select: {
+      requestId: true,
+      startedAt: true,
+      plinkoRound: { select: { slotIndex: true, multiplierBasisPoints: true } },
+    },
+  });
+  const rounds = runs.flatMap((run) => {
+    if (!run.plinkoRound) return [];
+    const multiplier = run.plinkoRound.multiplierBasisPoints / 10000;
+    return [
+      {
+        id: run.requestId,
+        createdAt: run.startedAt,
+        slotIndex: run.plinkoRound.slotIndex,
+        multiplier,
+        bet: DROP_BET,
+        payout: DROP_BET * multiplier,
+      },
+    ];
+  });
+  return Response.json({ ok: true, rounds }, { headers: { 'Cache-Control': 'no-store' } });
 }

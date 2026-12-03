@@ -10,7 +10,7 @@ const CoinIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
 );
 
 export default function BalanceChip() {
-  const { balance } = useGameCurrency();
+  const { displayedBalance: balance } = useGameCurrency();
   const tone =
     balance < 10
       ? "text-red-400 border-red-500/30 bg-red-500/10"

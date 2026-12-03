@@ -242,7 +242,7 @@ function BoardOverlay({ game }: { game: SudokuGame }) {
 
 export default function Sudoku() {
   const game = useSudokuGame();
-  const { addBalance } = useGameCurrency();
+  const { addBalance,isSignedIn } = useGameCurrency();
   const {
     board,
     timer,
@@ -265,12 +265,12 @@ export default function Sudoku() {
     if (won) {
       if (!paidRef.current) {
         paidRef.current = true;
-        addBalance(SUDOKU_WIN_PAYOUT);
+        if (!isSignedIn) addBalance(SUDOKU_WIN_PAYOUT);
       }
     } else {
       paidRef.current = false;
     }
-  }, [won, addBalance]);
+  }, [won, addBalance,isSignedIn]);
 
   if (!hasStarted || board.length === 0) {
     return (

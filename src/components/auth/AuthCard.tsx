@@ -46,7 +46,7 @@ function readNextPath(): string {
 
 export default function AuthCard({ initialMode }: AuthCardProps) {
   const router = useRouter();
-  const { loginUser, username, isAuthLoaded, balance } = useGameCurrency();
+  const { loginUser, isSignedIn } = useGameCurrency();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [usernameField, setUsernameField] = useState('');
   const [password, setPassword] = useState('');
@@ -60,8 +60,8 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
 
   // Already signed in — send the player straight to the arcade.
   useEffect(() => {
-    if (isAuthLoaded && username !== 'Player') router.replace(readNextPath());
-  }, [isAuthLoaded, username, router]);
+    if (isSignedIn) router.replace(readNextPath());
+  }, [isSignedIn, router]);
 
   // Live username availability (sign-up only, debounced).
   useEffect(() => {
@@ -167,7 +167,7 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
       }
       const player = typeof data.user?.username === 'string' ? data.user.username : name;
       const serverBalance = typeof data.balance === 'number' ? data.balance : undefined;
-      loginUser(player, { balance: serverBalance });
+      loginUser(player, { balance: serverBalance, token: data.token });
       setSuccess(
         mode === 'signup'
           ? `Welcome to Neon Arcade, ${player} — $${(serverBalance ?? 100).toFixed(0)} added!`

@@ -45,6 +45,7 @@ function drawFrame(
   g: BoardGeometry,
   { ballsRef, landEventsRef }: FrameRefs,
   now: number,
+  onLand: (ball: ActiveBall) => void,
 ) {
   ctx.clearRect(0, 0, g.width, g.height);
 
@@ -123,11 +124,12 @@ function drawFrame(
     ctx.arc(x - 2, y - 2, BALL_RADIUS * 0.4, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.fill();
+    if (pos.done) onLand(ball);
   }
 }
 
 export default function Plinko() {
-  const { username, balance, sessionBaseline } = useGameCurrency();
+  const { username, displayedBalance: balance, sessionBaseline } = useGameCurrency();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const geometryRef = useRef<BoardGeometry>(buildGeometry(520, 520));
   const [canvasSize, setCanvasSize] = useState({ width: 520, height: 520 });
@@ -135,6 +137,7 @@ export default function Plinko() {
 
   const {
     ballsRef,
+    settleBall,
     landEventsRef,
     lastWin,
     totalDrops,
@@ -181,12 +184,12 @@ export default function Plinko() {
 
     let raf = 0;
     const render = () => {
-      drawFrame(ctx, geometry, { ballsRef, landEventsRef }, Date.now());
+      drawFrame(ctx, geometry, { ballsRef, landEventsRef }, Date.now(), settleBall);
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [canvasSize, ballsRef, landEventsRef, geometryRef, resyncGeometry]);
+  }, [canvasSize, ballsRef, landEventsRef, geometryRef, resyncGeometry, settleBall]);
 
   // Auto-dismiss transient errors.
   useEffect(() => {

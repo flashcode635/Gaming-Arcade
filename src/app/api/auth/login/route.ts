@@ -1,7 +1,9 @@
+import { issuePlayerToken } from '@/lib/player-session';
 import { NextResponse, type NextRequest } from 'next/server';
 import { userRepository } from '@/lib/users';
 import { toPublicUser, validateUsername, verifyPassword } from '@/lib/auth';
-import { SIGNUP_BONUS } from '@/lib/wallet-constants';
+import { loadWallet } from '@/lib/play/wallet';
+import { getPrisma } from '@/lib/prisma';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,13 +39,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Invalid username or password.' }, { status: 401 });
     }
 
-    await userRepository.recordLogin(user.id, new Date());
-    // Restore the player's saved wallet; fall back to the signup bonus for
-    // accounts created before the balance column existed.
-    const balance =
-      typeof user.balance === 'number' && user.balance >= 0 ? user.balance : SIGNUP_BONUS;
+    const wallet = await getPrisma().$transaction(async tx => {
+      await tx.user.update({where:{id:user.id},data:{lastLoginAt:new Date()},select:{id:true}});
+      return loadWallet(tx,user.id);
+    });
+    const balance = Number(wallet.balanceUnits)/100;
     return NextResponse.json(
-      { ok: true, user: toPublicUser(user), balance },
+      { ok: true, token: issuePlayerToken(username, user.passwordHash), user: toPublicUser(user), balance },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {

@@ -91,8 +91,7 @@ const STEPS = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { username, isAuthLoaded } = useGameCurrency();
-  const signedIn = isAuthLoaded && username !== 'Player';
+  const { isSignedIn:signedIn } = useGameCurrency();
   const bentoRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

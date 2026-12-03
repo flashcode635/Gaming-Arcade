@@ -16,7 +16,7 @@ const SearchIcon = ({ className }: { className?: string }) => (
 );
 
 export const TopBar = () => {
-  const { balance, isSignedIn } = useGameCurrency();
+  const { displayedBalance: balance, isSignedIn } = useGameCurrency();
   const walletTone =
     balance < 10 ? 'text-red-400' : balance < 30 ? 'text-amber-300' : 'text-emerald-300';
 

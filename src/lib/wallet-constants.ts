@@ -10,8 +10,5 @@ export const SIGNUP_BONUS = 100;
 /** Balance for signed-out guests playing in trial mode. */
 export const TRIAL_BALANCE = 50;
 
-/**
- * How long the "Signed out" toast stays on screen before the wallet is synced
- * to MongoDB. Undo within this window restores the session instantly.
- */
+/** Duration of the local undo window after signing out. */
 export const LOGOUT_UNDO_MS = 8000;

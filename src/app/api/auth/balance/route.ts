@@ -1,45 +1,13 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { userRepository } from '@/lib/users';
-import { validateUsername } from '@/lib/auth';
+import { authenticatedPlayer } from '@/lib/player-session';
+import { loadWallet } from '@/lib/play/wallet';
+import { getPrisma } from '@/lib/prisma';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-
-/**
- * POST /api/auth/balance  Body: { username, balance }
- * Persists the player's final wallet balance. Called when the
- * player logs out (and could be called periodically) so coins survive
- * across devices.
- */
-export async function POST(request: NextRequest) {
-  let body: unknown = {};
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
-  }
-  const payload = (body ?? {}) as { username?: unknown; balance?: unknown };
-
-  const username = validateUsername(payload.username);
-  const balance =
-    typeof payload.balance === 'number' && Number.isFinite(payload.balance) && payload.balance >= 0
-      ? Math.round(payload.balance * 100) / 100
-      : null;
-
-  if (!username || balance === null) {
-    return NextResponse.json({ ok: false, error: 'Invalid username or balance.' }, { status: 400 });
-  }
-
-  try {
-    const updated = await userRepository.updateBalance(username, balance, new Date());
-
-    if (!updated) {
-      return NextResponse.json({ ok: false, error: 'Unknown player.' }, { status: 404 });
-    }
-
-    return NextResponse.json({ ok: true, balance }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (err) {
-    console.error('[auth/balance] failed:', err);
-    return NextResponse.json({ ok: false, error: 'SERVER_ERROR' }, { status: 500 });
-  }
+export async function GET(request: Request) {
+  const player = await authenticatedPlayer(request);
+  if (!player) return Response.json({ error: 'Sign in again.' }, { status: 401 });
+  const wallet = await getPrisma().$transaction((tx) => loadWallet(tx, player.id));
+  return Response.json(
+    { balance: Number(wallet.balanceUnits) / 100 },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

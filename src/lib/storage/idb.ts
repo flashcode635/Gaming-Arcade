@@ -9,6 +9,7 @@ export interface StoredUser {
   key: typeof CURRENT_USER_KEY;
   username: string;
   loggedInAt: string;
+  token?: string;
 }
 
 export interface StoredState {
@@ -62,6 +63,7 @@ function validateUser(value: unknown): StoredUser | null {
   return {
     key: CURRENT_USER_KEY,
     username: user.username,
+    token: typeof user.token === 'string' ? user.token : undefined,
     loggedInAt: typeof user.loggedInAt === 'string' ? user.loggedInAt : '',
   };
 }
@@ -107,7 +109,7 @@ export async function setStoredBalance(value: number): Promise<void> {
   });
 }
 
-export async function setStoredUser(username: string): Promise<void> {
+export async function setStoredUser(username: string, token?: string): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -115,6 +117,7 @@ export async function setStoredUser(username: string): Promise<void> {
     const record: StoredUser = {
       key: CURRENT_USER_KEY,
       username,
+      token,
       loggedInAt: new Date().toISOString(),
     };
     transaction.objectStore(USER_STORE).put(record);

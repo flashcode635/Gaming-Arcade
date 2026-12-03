@@ -54,7 +54,7 @@ const LogoutIcon = ({ className }: { className?: string }) => (
  * theme/settings buttons that used to sit in the top bar and game nav.
  */
 export const ProfileMenu = () => {
-  const { username, balance, isSignedIn } = useGameCurrency();
+  const { username, displayedBalance: balance, isSignedIn } = useGameCurrency();
   const { isDarkMode, setIsDarkMode } = useTheme();
   const logoutWithUndo = useLogoutWithUndo();
 

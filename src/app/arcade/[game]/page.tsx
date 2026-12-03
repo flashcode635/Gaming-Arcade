@@ -1,3 +1,4 @@
+import PlayerGame from '@/components/games/PlayerGame';
 import type { Metadata } from "next";
 import type { ComponentType } from "react";
 import { notFound } from "next/navigation";
@@ -52,5 +53,5 @@ export default async function GamePage({
   if (!isGameType(game)) notFound();
 
   const Game = GAME_COMPONENTS[game];
-  return <Game />;
+  return <PlayerGame><Game /></PlayerGame>;
 }

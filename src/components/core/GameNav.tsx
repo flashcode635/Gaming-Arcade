@@ -14,7 +14,7 @@ import { ProfileMenu } from '@/components/core/ProfileMenu';
  */
 export default function GameNav() {
   const pathname = usePathname();
-  const { balance } = useGameCurrency();
+  const { displayedBalance: balance } = useGameCurrency();
 
   // /arcade/<game> -> "game"
   const slug = pathname.split('/')[2] ?? '';

@@ -10,7 +10,17 @@ export const prismaUserRepository: UserRepository = {
 
   async create(user) {
     try {
-      await getPrisma().user.create({ data: user, select: { id: true } });
+      const amountUnits = BigInt(Math.round(user.balance * 100));
+      await getPrisma().user.create({
+        data: {
+          ...user,
+          wallet: { create: {
+            balanceUnits: amountUnits,
+            entries: { create: { eventKey: 'opening', kind: 'SIGNUP_BONUS', amountUnits } },
+          } },
+        },
+        select: { id: true },
+      });
       return 'created';
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -35,23 +45,5 @@ export const prismaUserRepository: UserRepository = {
       createdAt: user.createdAt ?? undefined,
       balance: user.balance ?? undefined,
     };
-  },
-
-  async recordLogin(id, at) {
-    await getPrisma().user.updateMany({ where: { id }, data: { lastLoginAt: at } });
-  },
-
-  async updateBalance(username, balance, at) {
-    try {
-      await getPrisma().user.update({
-        where: { username },
-        data: { balance, balanceUpdatedAt: at },
-        select: { id: true },
-      });
-      return true;
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') return false;
-      throw error;
-    }
   },
 };

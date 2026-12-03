@@ -1,5 +1,6 @@
 "use client";
 
+import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
 import { useState, useEffect, useRef } from 'react';
@@ -104,6 +105,7 @@ const createOrderedBoard = (): Card[] =>
 const createBoard = (): Card[] => shuffleArray(createOrderedBoard());
 
 export default function MemoryGame() {
+  const {signed, send} = useSavedGame('memory');
   const { balance, addBalance, deductBalance } = useGameCurrency();
   const [cards, setCards] = useState<Card[]>(createOrderedBoard);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
@@ -169,8 +171,8 @@ export default function MemoryGame() {
           setBestScore(prev => (prev === null || moves < prev ? moves : prev));
           // Payout: every win pays; a perfect game (only matching flips,
           // moves === pairs) collects the extra bonus.
-          addBalance(MEMORY_WIN_PAYOUT);
-          if (moves === totalPairs) addBalance(MEMORY_PERFECT_BONUS);
+          if (!signed) addBalance(MEMORY_WIN_PAYOUT);
+          if (!signed && moves === totalPairs) addBalance(MEMORY_PERFECT_BONUS);
         }
       }, 500);
       timeoutsRef.current.push(t);
@@ -186,18 +188,20 @@ export default function MemoryGame() {
       }, 1000);
       timeoutsRef.current.push(t);
     }
-  }, [flippedCards, cards, matches, moves, totalPairs, addBalance]);
+  }, [flippedCards, cards, matches, moves, totalPairs, addBalance, signed]);
 
-  const handleCardClick = (id: number) => {
+  const handleCardClick = async (id: number) => {
     if (!hasStarted || isLocked) return;
     const card = cards.find(c => c.id === id);
     if (!card || card.isFlipped || card.isMatched) return;
     if (flippedCards.length >= 2) return;
 
+    const reply = signed ? await send(false,{card:id}) : null;
+    if (signed && !reply) return;
     if (!isRunning) setIsRunning(true);
 
     setCards(prev => prev.map(c =>
-      c.id === id ? { ...c, isFlipped: true } : c
+      c.id === id ? { ...c, symbol:reply?.symbol ?? c.symbol, isFlipped: true } : c
     ));
     const nextFlipped = [...flippedCards, id];
     if (nextFlipped.length === 2) {
@@ -208,8 +212,8 @@ export default function MemoryGame() {
     setFlippedCards(nextFlipped);
   };
 
-  const resetGame = () => {
-    if (!deductBalance(GAME_COST)) return;
+  const resetGame = async () => {
+    if (signed ? !await send(true) : !deductBalance(GAME_COST)) return;
     timeoutsRef.current.forEach(t => clearTimeout(t));
     timeoutsRef.current = [];
     setCards(createBoard());
