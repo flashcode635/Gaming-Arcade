@@ -1,5 +1,7 @@
 "use client";
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ResetIcon } from '../../assets/svg/Icons';
 import { SnakeIcon } from '../../assets/svg/GameIcons';
@@ -196,9 +198,9 @@ export default function Snake() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
-      <div className="bg-dark-card/90 backdrop-blur-sm border border-green-500/20 rounded-xl sm:rounded-2xl p-3 sm:p-6 max-w-lg w-full">
-        <div className="flex items-center justify-between mb-3 sm:mb-4">
+    <div className="max-h-screen flex flex-col items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
+      <div className="backdrop-blur-sm  p-3 sm:p-6 max-w-lg w-full lg:max-w-5xl lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+        <div className="flex items-center justify-between mb-3 sm:mb-4 lg:col-start-1 lg:row-start-1">
           <div className="text-center">
             <p className="text-gray-500 text-xs sm:text-sm">Score</p>
             <p className="text-xl sm:text-2xl font-bold text-green-400 tabular-nums">{score}</p>
@@ -213,7 +215,7 @@ export default function Snake() {
           </div>
         </div>
 
-        <div className="flex justify-center mb-3 sm:mb-4">
+        <div className="flex justify-center mb-3 sm:mb-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mb-0">
           <div
             className="relative border-2 border-green-500/30 rounded-lg overflow-hidden max-w-full"
             style={{ width: GRID_SIZE * CELL_SIZE, height: GRID_SIZE * CELL_SIZE, background: '#000000' }}
@@ -261,13 +263,13 @@ export default function Snake() {
                 <p className="text-green-400 text-2xl font-bold mb-2">Game Over!</p>
                 <p className="text-white text-lg">Score: {score}</p>
                 <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * APPLE_PAYOUT).toFixed(2)}</p>
-                <button
+                <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
-                  className="mt-4 bg-green-500 text-black font-bold py-2.5 px-6 rounded-lg hover:bg-green-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
+                  className="mt-4 w-auto lg:hidden"
                 >
                   {balance >= GAME_COST ? `Play Again (-$${GAME_COST})` : 'Not Enough Credits'}
-                </button>
+                </GameStartButton>
               </div>
             )}
 
@@ -277,13 +279,13 @@ export default function Snake() {
                 <p className="text-green-400 text-sm mb-2">You covered the whole board!</p>
                 <p className="text-white text-lg">Score: {score}</p>
                 <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * APPLE_PAYOUT).toFixed(2)}</p>
-                <button
+                <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
-                  className="mt-4 bg-cyan-500 text-black font-bold py-2.5 px-6 rounded-lg hover:bg-cyan-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
+                  className="mt-4 w-auto lg:hidden"
                 >
                   {balance >= GAME_COST ? `Play Again (-$${GAME_COST})` : 'Not Enough Credits'}
-                </button>
+                </GameStartButton>
               </div>
             )}
 
@@ -292,71 +294,79 @@ export default function Snake() {
                 <SnakeIcon className="w-10 h-10 text-green-400 mb-2" />
                 <p className="text-green-400 text-xl font-bold mb-2">Snake</p>
                 <p className="text-gray-400 text-sm mb-4">Press Space or tap Start</p>
-                <button
+                <GameStartButton
                   onClick={() => {
                     if (resetGame()) setIsRunning(true);
                   }}
                   disabled={balance < GAME_COST}
-                  className="bg-green-500 text-black font-bold py-2.5 px-6 rounded-lg hover:bg-green-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
+                  className="w-auto lg:hidden"
                 >
                   {balance >= GAME_COST ? `Start Game (-$${GAME_COST})` : 'Not Enough Credits'}
-                </button>
+                </GameStartButton>
               </div>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 max-w-45 mx-auto mb-4">
-          <div></div>
-          <button
-            onClick={() => handleDirectionButton('UP')}
-            className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
-          >
-            ▲
-          </button>
-          <div></div>
-          <button
-            onClick={() => handleDirectionButton('LEFT')}
-            className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
-          >
-            ◀
-          </button>
-          <button
-            onClick={() => { if (isGameActive && !gameOver && !gameWon) setIsRunning(prev => !prev); }}
-            className="bg-dark-surface border border-cyan-500/30 text-cyan-400 font-bold py-3 rounded-lg hover:bg-cyan-500/10 transition-colors text-sm"
-          >
-            {isRunning ? '⏸' : '▶'}
-          </button>
-          <button
-            onClick={() => handleDirectionButton('RIGHT')}
-            className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
-          >
-            ▶
-          </button>
-          <div></div>
-          <button
-            onClick={() => handleDirectionButton('DOWN')}
-            className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
-          >
-            ▼
-          </button>
-          <div></div>
-        </div>
+        <div className="lg:col-start-1 lg:row-start-2">
+          <div className="grid grid-cols-3 gap-2 max-w-45 mx-auto mb-4">
+            <div></div>
+            <button
+              onClick={() => handleDirectionButton('UP')}
+              className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
+            >
+              ▲
+            </button>
+            <div></div>
+            <button
+              onClick={() => handleDirectionButton('LEFT')}
+              className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
+            >
+              ◀
+            </button>
+            <button
+              onClick={() => { if (isGameActive && !gameOver && !gameWon) setIsRunning(prev => !prev); }}
+              className="bg-dark-surface border border-cyan-500/30 text-cyan-400 font-bold py-3 rounded-lg hover:bg-cyan-500/10 transition-colors text-sm"
+            >
+              {isRunning ? '⏸' : '▶'}
+            </button>
+            <button
+              onClick={() => handleDirectionButton('RIGHT')}
+              className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
+            >
+              ▶
+            </button>
+            <div></div>
+            <button
+              onClick={() => handleDirectionButton('DOWN')}
+              className="bg-dark-surface border border-green-500/30 text-green-400 font-bold py-3 rounded-lg hover:bg-green-500/10 transition-colors"
+            >
+              ▼
+            </button>
+            <div></div>
+          </div>
 
-        <div className="flex gap-2 sm:gap-3">
-          <button
-            onClick={resetGame}
-            disabled={balance < GAME_COST}
-            className="flex-1 bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold py-2.5 sm:py-3 rounded-xl hover:opacity-90 transition-opacity flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-            New Game
-          </button>
-        </div>
+          <div className="flex gap-2 sm:gap-3">
+            <GameStartButton
+              onClick={resetGame}
+              disabled={balance < GAME_COST}
+            >
+              <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="lg:hidden">New Game</span>
+              <span className="hidden lg:inline">
+                {balance < GAME_COST
+                  ? 'Not Enough Credits'
+                  : gameOver || gameWon
+                    ? `Play Again (-$${GAME_COST})`
+                    : isGameActive ? 'New Game' : `Start Game (-$${GAME_COST})`}
+              </span>
+            </GameStartButton>
+          </div>
 
-        <p className="text-gray-600 text-xs text-center mt-3">
-          Use Arrow Keys / WASD to move • Space to pause • Every apple pays $0.50
-        </p>
+          {/* <p className="text-gray-600 text-xs text-center mt-3">
+            Use Arrow Keys / WASD to move • Space to pause • Every apple pays $0.50
+          </p> */}
+        </div>
       </div>
     </div>
   );

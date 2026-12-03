@@ -1,1 +1,1 @@
-export { mongoUserRepository as userRepository } from './mongo-repository';
+export { prismaUserRepository as userRepository } from './prisma-repository';

@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+/// Account data. The legacy balance fields support the existing auth API during cutover.
+model User {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  username         String    @unique(map: "uniq_username")
+  salt             String?
+  passwordHash     String?
+  balance          Float?
+  createdAt        DateTime?
+  lastLoginAt      DateTime?
+  balanceUpdatedAt DateTime?
+
+  wallet   Wallet?
+  gameRuns GameRun[]
+
+  @@map("users")
+}
+
+/// One server-owned wallet per signed-in account. One credit equals 100 units.
+model Wallet {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String        @unique @db.ObjectId
+  user         User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  balanceUnits BigInt        @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  entries      WalletEntry[]
+
+  @@map("wallets")
+}
+
+enum WalletEntryKind {
+  SIGNUP_BONUS
+  OPENING_BALANCE
+  GAME_CHARGE
+  GAME_PAYOUT
+  REFUND
+  ADJUSTMENT
+}
+
+/// Append through the server in the same transaction as the corresponding wallet update.
+model WalletEntry {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  walletId    String          @db.ObjectId
+  wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  gameRunId   String?         @db.ObjectId
+  gameRun     GameRun?        @relation(fields: [gameRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  eventKey    String
+  kind        WalletEntryKind
+  amountUnits BigInt
+  createdAt   DateTime        @default(now())
+
+  @@unique([walletId, eventKey])
+  @@index([walletId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([gameRunId])
+  @@map("wallet_entries")
+}
+
+enum GameRunStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+/// One play session or round. gameSlug uses the application's game registry.
+model GameRun {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String        @db.ObjectId
+  user          User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  gameSlug      String
+  requestId     String
+  rulesVersion  Int
+  status        GameRunStatus @default(IN_PROGRESS)
+  startedAt     DateTime      @default(now())
+  endedAt       DateTime?
+  /// Game-specific results, validated by the server against the applicable rules version.
+  result        Json?
+  walletEntries WalletEntry[]
+  plinkoRound   PlinkoRound?
+
+  @@unique([userId, gameSlug, requestId])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, gameSlug, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("game_runs")
+}
+
+enum PlinkoMove {
+  L
+  R
+}
+
+/// Replay data for a Plinko run. Stake and payout are recorded in the wallet ledger.
+model PlinkoRound {
+  id                       String       @id @default(auto()) @map("_id") @db.ObjectId
+  gameRunId                String       @unique @db.ObjectId
+  gameRun                  GameRun      @relation(fields: [gameRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  slotIndex                Int
+  multiplierBasisPoints    Int
+  path                     PlinkoMove[]
+
+  @@map("plinko_rounds")
+}

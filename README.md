@@ -64,19 +64,16 @@ bun run dev   # or: npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### MongoDB
+### MongoDB Atlas and Prisma
 
-Signup/login accounts are stored in MongoDB. The app connects to
-`mongodb://127.0.0.1:27017`; if no daemon is running it automatically falls back
-to an embedded in-memory MongoDB so the app still works. Set the `MONGODB_URI`
-environment variable to override the connection string.
+Set `MONGODB_URI` in `.env` to your Atlas connection string. The app and Prisma
+CLI use the `neon-arcade` database. For local development, a MongoDB replica
+set can be configured through the same variable.
 
-A helper script is included to start a persistent local daemon using the cached
-mongod binary (requires one prior `bun install`):
-
-```bash
-bun run scripts/mongo-setup.ts
-```
+Dependency installation generates Prisma Client. The user model lives in
+[`prisma/schema.prisma`](./prisma/schema.prisma). Run `npm run db:validate` to
+validate the schema. For a new database, run `npm run db:push` against the
+intended deployment to create the unique username index before accepting signups.
 
 ## Available scripts
 

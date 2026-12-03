@@ -1,5 +1,7 @@
 "use client";
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useState, useCallback } from 'react';
 import { ResetIcon } from '../../assets/svg/Icons';
 import { useGameCurrency } from '../../context/GameCurrencyContext';
@@ -173,80 +175,84 @@ export default function TicTacToe() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
-      <div className="bg-dark-card/90 backdrop-blur-sm border border-cyan-500/20 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-md w-full">
-        <div className="flex gap-2 mb-4 justify-center">
-          <button
-            onClick={() => { setGameMode('ai'); resetAll(); }}
-            className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-              gameMode === 'ai' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
-            }`}
-          >
-            🤖 vs AI
-          </button>
-          <button
-            onClick={() => { setGameMode('pvp'); resetAll(); }}
-            className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-              gameMode === 'pvp' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
-            }`}
-          >
-            👥 vs Player
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6">
-          <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-green-500/20">
-            <p className="text-green-400 font-bold text-sm sm:text-lg">X</p>
-            <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.X}</p>
+      <div className="bg-dark-card/90 backdrop-blur-sm border border-cyan-500/20 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-md w-full lg:max-w-5xl lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <div className="flex gap-2 mb-4 justify-center">
+            <button
+              onClick={() => { setGameMode('ai'); resetAll(); }}
+              className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                gameMode === 'ai' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
+              }`}
+            >
+              🤖 vs AI
+            </button>
+            <button
+              onClick={() => { setGameMode('pvp'); resetAll(); }}
+              className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                gameMode === 'pvp' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
+              }`}
+            >
+              👥 vs Player
+            </button>
           </div>
-          <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-gray-500/20">
-            <p className="text-gray-400 font-bold text-sm sm:text-lg">Draw</p>
-            <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.draws}</p>
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6">
+            <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-green-500/20">
+              <p className="text-green-400 font-bold text-sm sm:text-lg">X</p>
+              <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.X}</p>
+            </div>
+            <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-gray-500/20">
+              <p className="text-gray-400 font-bold text-sm sm:text-lg">Draw</p>
+              <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.draws}</p>
+            </div>
+            <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-cyan-500/20">
+              <p className="text-cyan-400 font-bold text-sm sm:text-lg">O</p>
+              <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.O}</p>
+            </div>
           </div>
-          <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-cyan-500/20">
-            <p className="text-cyan-400 font-bold text-sm sm:text-lg">O</p>
-            <p className="text-white font-bold text-xl sm:text-2xl tabular-nums">{scores.O}</p>
+        </div>
+
+        <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+          <div className="text-center mb-3 sm:mb-4">
+            <p className={`text-base sm:text-lg font-bold ${winner ? 'text-green-400' : isDraw ? 'text-cyan-400' : 'text-white'}`}>
+              {getStatus()}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6
+           max-w-70 sm:max-w-75 mx-auto lg:mb-0">
+            {board.map((cell, index) => {
+              const isWinCell = winLine?.includes(index);
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleClick(index)}
+                  disabled={!isGameActive || Boolean(cell) || Boolean(winner) || isDraw}
+                  className={`aspect-square rounded-lg sm:rounded-xl text-3xl sm:text-4xl font-black flex items-center justify-center transition-all duration-200
+                    ${!cell && !winner && !isDraw ? 'hover:bg-green-500/10 cursor-pointer' : 'cursor-default'}
+                    ${isWinCell ? 'bg-green-500/20 border-2 border-green-500/50 scale-105' : 'bg-dark-surface border border-green-500/20'}
+                  `}
+                >
+                  {cell && (
+                    <span className={`${cell === 'X' ? 'text-green-400' : 'text-cyan-400'} ${isWinCell ? 'animate-pulse-neon' : ''}`}>
+                      {cell}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="text-center mb-3 sm:mb-4">
-          <p className={`text-base sm:text-lg font-bold ${winner ? 'text-green-400' : isDraw ? 'text-cyan-400' : 'text-white'}`}>
-            {getStatus()}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6
-         max-w-70 sm:max-w-75 mx-auto">
-          {board.map((cell, index) => {
-            const isWinCell = winLine?.includes(index);
-            return (
-              <button
-                key={index}
-                onClick={() => handleClick(index)}
-                disabled={!isGameActive || Boolean(cell) || Boolean(winner) || isDraw}
-                className={`aspect-square rounded-lg sm:rounded-xl text-3xl sm:text-4xl font-black flex items-center justify-center transition-all duration-200
-                  ${!cell && !winner && !isDraw ? 'hover:bg-green-500/10 cursor-pointer' : 'cursor-default'}
-                  ${isWinCell ? 'bg-green-500/20 border-2 border-green-500/50 scale-105' : 'bg-dark-surface border border-green-500/20'}
-                `}
-              >
-                {cell && (
-                  <span className={`${cell === 'X' ? 'text-green-400' : 'text-cyan-400'} ${isWinCell ? 'animate-pulse-neon' : ''}`}>
-                    {cell}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex gap-2 sm:gap-3">
-          <button
+        <div className="flex gap-2 sm:gap-3 lg:col-start-1 lg:row-start-2 lg:self-start">
+          <GameStartButton
             onClick={startRound}
             disabled={gameMode === 'ai' && balance < GAME_COST}
-            className="flex-1 bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold py-2.5 sm:py-3 rounded-xl hover:opacity-90 transition-opacity flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-auto min-w-0 flex-1"
           >
             <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
             {gameMode === 'pvp' ? (isGameActive ? 'New Match' : 'Start Match') : balance >= GAME_COST ? `New Round (-$${GAME_COST})` : 'Not Enough Credits'}
-          </button>
+          </GameStartButton>
           <button
             onClick={resetAll}
             className="bg-dark-surface border border-cyan-500/30 text-cyan-400 font-semibold py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl hover:bg-cyan-500/10 transition-colors text-sm sm:text-base"

@@ -153,14 +153,14 @@ This plan resolves the cascading re-render loops on `/arcade`, eliminates curren
 
 ---
 
-### MongoDB user repository and future Drizzle migration
+### MongoDB user repository and Prisma adoption
 
-MongoDB is the current database. Drizzle ORM supports PostgreSQL and requires a supported database dialect. The repository interface lets the auth and wallet handlers use a future PostgreSQL implementation through the same application contract. [Drizzle supported databases](https://orm.drizzle.team/docs/get-started)
+MongoDB Atlas is the current database target and Prisma is the selected ORM. The existing repository interface gives the auth and wallet handlers a stable contract while the implementation moves from the MongoDB driver to Prisma. PostgreSQL remains a possible future migration.
 
 #### Implementation completed
 
 1. Defined the [UserRepository interface](./src/lib/users/repository.ts) for username availability, account creation, login lookup, login timestamps, and wallet balance updates. It uses opaque account IDs and reports duplicate usernames and missing accounts through database-independent results.
-2. Implemented the [MongoDB repository](./src/lib/users/mongo-repository.ts) using the [existing connection](./src/lib/mongo.ts), `users` collection, and `uniq_username` index. Duplicate-key errors map to `username_taken`, including races between signups. Balance updates report whether the account matched, including when the submitted balance equals the stored balance.
+2. The repository uses the `users` collection and `uniq_username` index. Duplicate-key errors map to `username_taken`, including races between signups. Balance updates report whether the account matched, including when the submitted balance equals the stored balance.
 3. Wired signup, login, username availability, and wallet balance handlers to the [shared repository export](./src/lib/users/index.ts). The handlers retain request validation, password hashing and verification, HTTP status codes, response payloads, and the signup-bonus fallback for accounts created before balances were stored.
 
 #### Verification completed
@@ -171,10 +171,14 @@ MongoDB is the current database. Drizzle ORM supports PostgreSQL and requires a 
 - [x] Wallet writes rounded to two decimal places, repeated writes succeeded, and login returned the stored balance. An unknown account returned `404`.
 - [x] Legacy login preserved a string account ID and creation date, used the signup bonus for a missing balance, and saved the login timestamp. An invalid password returned `401`.
 
-#### Future PostgreSQL cutover, pending approval
+#### Prisma adoption completed
 
-1. Confirm the PostgreSQL deployment, cutover window, and rollback requirements before adding a SQL database.
-2. Define the Drizzle schema and migrations. Preserve unique usernames, password hashes and salts, wallet balance precision, and the handling of missing legacy fields. Decide how to map existing MongoDB IDs to PostgreSQL IDs before writing the importer.
-3. Implement `UserRepository` with Drizzle and run the same behavioral checks against PostgreSQL, including concurrent signup, legacy login behavior, and balance round-tripping.
-4. Test an idempotent backfill in staging. Reconcile account counts and compare per-account balances and timestamps. Before production cutover, coordinate a write pause or an approved catch-up strategy so balance updates made during migration are included.
-5. Switch the shared repository export after verification, then smoke-test signup, login, username availability, and balance updates. Keep a MongoDB backup and define how to reconcile any PostgreSQL writes before rolling back.
+1. Pinned Prisma Client and CLI to 6.19.3 for the stable MongoDB connector. Prisma 6 is outside its maintenance window. [Prisma MongoDB connector](https://www.prisma.io/docs/orm/v6/overview/databases/mongodb) · [Prisma release status](https://www.prisma.io/docs/orm/release-status)
+2. Audited Atlas read-only. MongoDB 8.0.39 had one account in `neon-arcade.users` with a BSON ObjectId, native dates, and the existing unique username index. The [Prisma schema](./prisma/schema.prisma) maps to that collection and index, with optional fields for older accounts. The schema expects BSON ObjectIds and native dates. Audit and normalize any records imported with string IDs or string timestamps before using them through this schema.
+3. Switched the shared export to the [Prisma repository](./src/lib/users/prisma-repository.ts). It uses the configured Atlas URI and the existing application database name. For local development, configure a MongoDB replica-set URI.
+4. Generated Prisma Client, validated the schema, and verified the existing Atlas account with a read-only Prisma query. Schema push and all four route handlers passed against a disposable MongoDB replica set. The Atlas schema and account required no writes for this change.
+5. TypeScript, targeted ESLint, and the Next.js production build with Webpack passed. The standalone build includes the Prisma query engine. Turbopack was blocked by local port-binding permissions during the build.
+
+#### Future PostgreSQL migration
+
+If approved later, define a PostgreSQL Prisma schema and migrate the user data separately. Preserve case-sensitive usernames, credential values, wallet precision, timestamp instants, and a collision-free mapping from MongoDB IDs. Reuse the same repository contract and route checks before cutover.

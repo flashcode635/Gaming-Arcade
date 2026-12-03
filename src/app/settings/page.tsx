@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSettings } from "@/context/settingContext";
 import { useTheme } from "@/context/ThemeContext";
+import { featureFlags } from "@/lib/feature-flags";
 import { useGameCurrency } from "@/context/GameCurrencyContext";
 import { SettingsIcon, GamepadIcon, BoltIcon } from "@/assets/svg/GameIcons";
 
@@ -179,7 +180,9 @@ export default function SettingsPage() {
                     Theme Mode
                   </span>
                   <p className="text-xs sm:text-sm text-gray-400 max-w-xl">
-                    Choose between Dark Cyberpunk Neon and Light Emerald styling.
+                    {featureFlags.showProfileThemeToggle
+                      ? "Choose between Dark Cyberpunk Neon and Light Emerald styling."
+                      : "Use the Dark Cyber theme for the arcade."}
                   </p>
                 </div>
 
@@ -195,17 +198,19 @@ export default function SettingsPage() {
                   >
                     Dark Cyber
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsDarkMode(false)}
-                    className={`px-3 min-h-11 inline-flex items-center rounded-lg border text-sm font-semibold transition-all ${
-                      !isDarkMode
-                        ? "bg-green-500/20 border-green-500 text-green-400 shadow-[0_0_10px_rgba(0,255,136,0.3)]"
-                        : "bg-black/30 border-gray-700 text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    Light Emerald
-                  </button>
+                  {featureFlags.showProfileThemeToggle && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDarkMode(false)}
+                      className={`px-3 min-h-11 inline-flex items-center rounded-lg border text-sm font-semibold transition-all ${
+                        !isDarkMode
+                          ? "bg-green-500/20 border-green-500 text-green-400 shadow-[0_0_10px_rgba(0,255,136,0.3)]"
+                          : "bg-black/30 border-gray-700 text-gray-400 hover:text-white"
+                      }`}
+                    >
+                      Light Emerald
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

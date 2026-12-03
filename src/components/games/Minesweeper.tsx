@@ -1,5 +1,7 @@
 "use client";
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useState } from 'react';
 import { ResetIcon } from '@/assets/svg/Icons';
 import { MinesweeperIcon } from '@/assets/svg/GameIcons';
@@ -282,17 +284,12 @@ export default function Minesweeper() {
           {/* Action Buttons */}
           <div className="space-y-2 sm:space-y-3">
             {!gameStarted ? (
-              <button
+              <GameStartButton
                 onClick={startGame}
                 disabled={balance < betAmount}
-                className={`w-full font-bold py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base ${
-                  balance >= betAmount
-                    ? 'bg-linear-to-r from-green-500 to-emerald-700 text-black hover:opacity-90 neon-glow cursor-pointer'
-                    : 'bg-gray-800 text-gray-500 cursor-not-allowed border border-gray-700'
-                }`}
               >
                 Start Game (-${betAmount})
-              </button>
+              </GameStartButton>
             ) : !gameOver ? (
               <div className="space-y-2 sm:space-y-3">
                 <button

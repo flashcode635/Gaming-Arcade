@@ -1,6 +1,8 @@
 // Sudoku.tsx
 'use client';
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useEffect, useRef } from 'react';
 import {
   ResetIcon,
@@ -221,13 +223,13 @@ function BoardOverlay({ game }: { game: SudokuGame }) {
         <div className="mx-4 rounded-xl border border-red-500/40 bg-dark-card px-6 py-5 text-center shadow-xl">
           <p className="text-xl font-bold text-red-400">Game Over</p>
           <p className="mt-1 text-sm text-gray-400">You reached {MAX_ERRORS} errors</p>
-          <button
+          <GameStartButton
             onClick={() => startNewGame(difficulty)}
             disabled={!canStartNewGame}
-            className="mt-3 inline-flex items-center min-h-11 rounded-lg bg-red-500 px-5 py-2 text-sm font-bold text-black hover:bg-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="mt-3"
           >
             {canStartNewGame ? 'Try Again (-$1)' : 'Out of Credits'}
-          </button>
+          </GameStartButton>
         </div>
       </div>
     );
@@ -276,13 +278,13 @@ export default function Sudoku() {
         <div className="w-full max-w-sm rounded-xl border border-green-500/20 bg-dark-card/90 p-6 text-center">
           <h1 className="text-xl font-bold text-green-400">Sudoku</h1>
           <p className="mt-2 text-sm text-gray-400">Start a round for $1.00.</p>
-          <button
+          <GameStartButton
             onClick={() => startNewGame(difficulty)}
             disabled={!canStartNewGame}
-            className="mt-5 min-h-11 w-full rounded-lg bg-green-500 px-5 py-2 font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-5"
           >
             {canStartNewGame ? 'Start Game (-$1.00)' : 'Not Enough Credits'}
-          </button>
+          </GameStartButton>
         </div>
       </div>
     );

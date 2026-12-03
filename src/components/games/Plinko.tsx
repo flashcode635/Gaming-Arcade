@@ -1,5 +1,7 @@
 'use client';
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useEffect, useRef, useState } from 'react';
 import { TargetIcon, ResetIcon, NoCreditsIcon, WarningIcon, LightningIcon } from '@/assets/svg/Icons';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
@@ -285,19 +287,16 @@ export default function Plinko() {
           )} */}
 
           <div className="space-y-2 sm:space-y-3">
-            <button
+            <GameStartButton
               onClick={() => void drop()}
               disabled={!canDrop}
-              className={`w-full font-bold py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base ${
-                canDrop
-                  ? 'bg-linear-to-r from-green-500 to-emerald-700 text-black hover:opacity-90 neon-glow cursor-pointer'
-                  : 'bg-gray-800 text-gray-500 cursor-not-allowed border border-gray-700'
-              }`}
             >
               {canDrop ? (
                 <>
                   <TargetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Drop Ball (-{DROP_BET})</span>
+                  <span>Drop Ball
+                     {/* (-{DROP_BET}) */}
+                     </span>
                 </>
               ) : (
                 <>
@@ -305,7 +304,7 @@ export default function Plinko() {
                   <span>No Credits</span>
                 </>
               )}
-            </button>
+            </GameStartButton>
             <button
               onClick={() => void reset()}
               className="w-full bg-dark-card/90 border border-green-500/30 text-green-400 font-semibold py-2.5 sm:py-3 rounded-xl hover:bg-green-500/10 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"

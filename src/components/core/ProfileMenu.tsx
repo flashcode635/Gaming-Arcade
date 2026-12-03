@@ -15,6 +15,7 @@ import { SettingsIcon } from '@/assets/svg/GameIcons';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useLogoutWithUndo } from '@/hooks/useLogoutWithUndo';
+import { featureFlags } from '@/lib/feature-flags';
 
 const SunIcon = ({ className }: { className?: string }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -64,7 +65,7 @@ export const ProfileMenu = () => {
         className="flex items-center gap-2 min-h-10 rounded-xl px-2.5 py-1.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
       >
         <span className="cursor-pointer relative shrink-0">
-          <span className="profile-avatar w-9 h-9 rounded-full flex items-center justify-center text-emerald-300 font-bold text-sm">
+          <span className="profile-avatar profile-avatar-bright w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm">
             {username.charAt(0).toUpperCase()}
           </span>
           {/* <span
@@ -113,21 +114,24 @@ export const ProfileMenu = () => {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
 
-        <DropdownMenuRadioGroup
-          value={isDarkMode ? 'dark' : 'light'}
-          onValueChange={(value) => setIsDarkMode(value === 'dark')}
-        >
-          <DropdownMenuRadioItem value="dark" className="gap-2 [&>span]:mt-auto [&>span]:mb-auto">
-            <SunIcon className="w-4 h-4 text-emerald-300" />
-            Dark Cyber
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="light" className="gap-2 [&>span]:mt-auto [&>span]:mb-auto">
-            <MoonIcon className="w-4 h-4 text-emerald-300" />
-            Light Emerald
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-
-        <DropdownMenuSeparator />
+        {featureFlags.showProfileThemeToggle && (
+          <>
+            <DropdownMenuRadioGroup
+              value={isDarkMode ? 'dark' : 'light'}
+              onValueChange={(value) => setIsDarkMode(value === 'dark')}
+            >
+              <DropdownMenuRadioItem value="dark" className="gap-2 [&>span]:mt-auto [&>span]:mb-auto">
+                <SunIcon className="w-4 h-4 text-emerald-300" />
+                Dark Cyber
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="light" className="gap-2 [&>span]:mt-auto [&>span]:mb-auto">
+                <MoonIcon className="w-4 h-4 text-emerald-300" />
+                Light Emerald
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
 
         <DropdownMenuItem asChild>
           <Link

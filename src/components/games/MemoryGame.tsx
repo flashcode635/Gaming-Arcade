@@ -1,5 +1,7 @@
 "use client";
 
+import GameStartButton from '@/components/games/GameStartButton';
+
 import { useState, useEffect, useRef } from 'react';
 import { ResetIcon } from '@/assets/svg/Icons';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
@@ -227,8 +229,8 @@ export default function MemoryGame() {
   };
 
   return (
-    <div className="min-h-fit flex flex-col md:flex-row md:gap-10 items-baseline justify-center px-4 sm:px-8 pt-2 sm:pt-4 pb-1 sm:pb-2 bg-black/70 rounded-2xl sm:rounded-3xl overflow-hidden">
-       <div className="grid grid-cols-4 gap-3 sm:gap-4">
+    <div className="min-h-fit flex flex-col md:flex-row md:gap-10 items-baseline justify-center px-4 sm:px-8 pt-2 sm:pt-4 pb-1 sm:pb-2 bg-black/70 rounded-2xl sm:rounded-3xl overflow-hidden lg:mx-auto lg:w-full lg:max-w-5xl lg:items-start lg:gap-6">
+       <div className="grid grid-cols-4 gap-3 sm:gap-4 lg:w-80 lg:shrink-0">
           <div className="bg-dark-surface rounded-lg sm:rounded-xl p-2 sm:p-3 text-center border border-green-500/20">
             <p className="text-gray-500 text-[10px] sm:text-xs">Time</p>
             <p className="text-white font-bold text-sm sm:text-lg font-mono tabular-nums">{formatTime(timer)}</p>
@@ -259,14 +261,13 @@ export default function MemoryGame() {
         )}
           <div className="w-full col-span-4 flex flex-col items-center justify-center gap-3 sm:gap-4">
 
-              <button
+              <GameStartButton
                 onClick={resetGame}
                 disabled={balance < GAME_COST}
-                className="w-full bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold py-2.5 sm:py-3 rounded-xl hover:opacity-90 transition-opacity flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                 {!hasStarted ? `Start Game (-$${GAME_COST})` : balance >= GAME_COST ? `New Game (-$${GAME_COST})` : 'Not Enough Credits'}
-              </button>
+              </GameStartButton>
 
               <p className="text-gray-600 text-xs text-center mt-3">
                 Click cards to flip them. Every win pays $2.00 — a perfect game adds a $5.00 bonus.
