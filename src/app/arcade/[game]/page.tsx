@@ -41,7 +41,10 @@ export async function generateMetadata({
   const { game } = await params;
   if (!isGameType(game)) return { title: "Not found" };
   const meta = GAMES[game];
-  return { title: meta.name, description: meta.description };
+  const description = meta.solveReward === undefined
+    ? meta.description
+    : `${meta.description} Solve it to earn ${meta.solveReward} credits.`;
+  return { title: meta.name, description };
 }
 
 export default async function GamePage({

@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -105,12 +106,12 @@ export const ProfileMenu = () => {
               </p>
               {!isSignedIn && (
                 <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                  Guest trial — $50 balance
+                  Guest trial — <CreditAmount amount={50} /> balance
                 </p>
               )}
             </div>
             <p className="font-mono font-bold text-sm text-emerald-300 tabular-nums shrink-0">
-              ${balance.toFixed(2)}
+              <CreditAmount amount={balance.toFixed(2)} />
             </p>
           </div>
         </DropdownMenuLabel>
@@ -167,7 +168,7 @@ export const ProfileMenu = () => {
                 href="/signup"
                 className="profile-signup gap-2 font-semibold"
               >
-                Sign up — $100 bonus
+                Sign up — <CreditAmount amount={100} /> bonus
               </Link>
             </DropdownMenuItem>
           </>

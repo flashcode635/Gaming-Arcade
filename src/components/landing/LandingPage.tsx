@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
+import type { ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -9,6 +10,7 @@ import { GAME_ICONS } from '@/components/games/iconMap';
 import { GAMES, GAME_ORDER, isGameType, type GameType } from '@/lib/games';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 import PlinkoIcon from './plinkoicon';
+import styles from './LandingPage.module.css';
 
 const GAME_CARD_OFFSETS: Record<GameType, { x: number; y: number; rotation: number }> = {
   plinko: { x: 264, y: -490, rotation: -8 },
@@ -19,10 +21,37 @@ const GAME_CARD_OFFSETS: Record<GameType, { x: number; y: number; rotation: numb
   tictactoe: { x: 264, y: -787, rotation: 6 },
 };
 
+const GAME_CARD_COPY: Record<GameType, { description: string; badge: string }> = {
+  plinko: {
+    description: 'Drop a ball and watch it bounce down the board.',
+    badge: 'Peg board',
+  },
+  snake: {
+    description: 'Grab apples, grow longer, and beat your high score.',
+    badge: 'High-score challenge',
+  },
+  memory: {
+    description: 'Find all eight pairs in as few moves as you can.',
+    badge: 'Free to play',
+  },
+  minesweeper: {
+    description: 'Find gems and collect your credits before you hit a mine.',
+    badge: 'Gem hunt',
+  },
+  sudoku: {
+    description: 'Fill the grid before time runs out.',
+    badge: 'Timed puzzle',
+  },
+  tictactoe: {
+    description: 'Play the bot or challenge a friend on the same screen.',
+    badge: 'Three in a row',
+  },
+};
+
 const FEATURES = [
   {
-    title: 'One wallet, six games',
-    body: 'A single coin balance follows you from Plinko to Snake. Win in one game, spend it in another.',
+    title: 'One balance, six games.',
+    body: 'Your virtual credits follow you from game to game.',
     accent: '#00ff88',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-6 h-6">
@@ -33,8 +62,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Provably fair drops',
-    body: 'Plinko outcomes are sealed server-side with a weighted CSPRNG — the client only replays the returned path.',
+    title: 'Different games for different moods.',
+    body: 'Drop a ball, chase a high score, or settle in with a puzzle.',
     accent: '#00e5ff',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-6 h-6">
@@ -44,8 +73,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Zero installs',
-    body: 'Everything runs in your browser — open the arcade and you are playing in seconds, on desktop or phone.',
+    title: 'Play in your browser.',
+    body: 'No download needed.',
     accent: '#f472b6',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-6 h-6">
@@ -55,8 +84,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Your coins, kept safe',
-    body: 'Accounts are stored in MongoDB with scrypt-hashed passwords; the wallet syncs locally in IndexedDB.',
+    title: 'Pick up where you left off.',
+    body: 'Sign back in to find your saved credit balance.',
     accent: '#fbbf24',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-6 h-6">
@@ -71,23 +100,58 @@ const FEATURES = [
 const STEPS = [
   {
     n: '01',
-    title: 'Create your account',
-    body: 'Pick a player name and you are in. Prefer to look around first? Take the $50 guest trial — no account needed.',
+    title: 'Jump in.',
+    body: 'Play as a guest, or pick a player name and create a free account.',
     accent: '#00ff88',
   },
   {
     n: '02',
-    title: 'Get your coins',
-    body: 'Every new account lands $100 free coins on the shared wallet. Guests start with $50 trial credits.',
+    title: 'Get your starting credits.',
+    body: 'Guests start with 50 virtual credits. New accounts start with 100.',
     accent: '#00e5ff',
   },
   {
     n: '03',
-    title: 'Play and climb',
-    body: 'Play Memory Match for free, or use your wallet credits to chase payouts in other games.',
+    title: 'Pick your first game.',
+    body: 'Memory Match is free to play. Other games show the credit cost before you start.',
     accent: '#f472b6',
   },
 ];
+
+function NavigationIndicator() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className={styles.pending} role="status"><span className="sr-only">Loading page</span></span> : null;
+}
+
+function LandingLink({ className, children, ...props }: ComponentProps<typeof Link>) {
+  return (
+    <Link
+      {...props}
+      className={`${styles.action} ${className}`}
+      onClick={(event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        event.currentTarget.animate(
+          [
+            {
+              boxShadow: 'inset 0 0 0 2px #3df5a0, 0 0 12px #3df5a066',
+              ...(!reduceMotion && { translate: '0 2px', scale: '0.97' }),
+            },
+            {
+              boxShadow: 'inset 0 0 0 0 #3df5a000, 0 0 0 #3df5a000',
+              ...(!reduceMotion && { translate: '0 0', scale: '1' }),
+            },
+          ],
+          { duration: 120, easing: 'ease-out' },
+        );
+      }}
+    >
+      {children}
+      <NavigationIndicator />
+    </Link>
+  );
+}
 
 export default function LandingPage() {
   const router = useRouter();
@@ -160,14 +224,14 @@ export default function LandingPage() {
       {/* ------------------------------- nav ------------------------------- */}
       <nav className=" z-50 bg-black/70 backdrop-blur-md border-b border-green-500/15">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
+          <LandingLink href="/" className="flex items-center gap-2.5">
             {/* <span className="w-9 h-9 rounded-xl bg-linear-to-br from-green-500 to-emerald-700 flex items-center justify-center text-black font-black neon-glow">
               N
             </span> */}
             <span className="font-display font-bold text-lg uppercase tracking-widest text-white">
-              <span className="neon-text">Neon</span> <span className="neon-text-cyan">Arcade</span>
+              <span className="neon-text">Neon</span> <span className="text-emerald-200">Arcade</span>
             </span>
-          </Link>
+          </LandingLink>
           <div className="hidden md:flex items-center gap-6 text-sm text-zinc-400">
             <a href="#games" className="inline-flex items-center min-h-11 hover:text-green-400 transition-colors">Games</a>
             <a href="#how" className="inline-flex items-center min-h-11 hover:text-green-400 transition-colors">How it works</a>
@@ -175,26 +239,26 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-2">
             {signedIn ? (
-              <Link
+              <LandingLink
                 href="/arcade"
-                className="inline-flex items-center min-h-11 px-4 py-2 rounded-xl bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold text-sm hover:opacity-90 transition-opacity"
+                className="inline-flex items-center min-h-11 px-4 py-2 rounded-xl bg-[#3df5a0] text-[#04150c] font-bold text-sm hover:opacity-90 transition-opacity"
               >
                 Enter arcade
-              </Link>
+              </LandingLink>
             ) : (
               <>
-                <Link
+                <LandingLink
                   href="/login"
-                  className="inline-flex items-center min-h-11 px-3.5 py-2 rounded-xl text-zinc-300 hover:text-white text-sm font-semibold transition-colors"
+                  className="inline-flex items-center min-h-11 px-3.5 py-2 rounded-xl border border-[#3df5a0] text-[#3df5a0] hover:bg-[#3df5a0]/10 text-sm font-semibold transition-colors"
                 >
-                  Log in
-                </Link>
-                <Link
+                  Sign in
+                </LandingLink>
+                <LandingLink
                   href="/signup"
-                  className="inline-flex items-center min-h-11 px-4 py-2 rounded-xl bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold text-sm hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center min-h-11 px-4 py-2 rounded-xl bg-[#3df5a0] text-[#04150c] font-bold text-sm hover:opacity-90 transition-opacity"
                 >
                   Sign up free
-                </Link>
+                </LandingLink>
               </>
             )}
           </div>
@@ -208,30 +272,30 @@ export default function LandingPage() {
             6 games · 1 shared wallet
           </span> */}
           <h1 className="mx-auto max-w-5xl font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-[#eafff4] sm:text-6xl lg:text-[69px] xl:text-[84px]">
-            Play. Win coins.
+            Pick a game.
             <br />
             <span className="bg-linear-to-r from-[#3df552] to-[#07d548] bg-clip-text text-transparent">
-              Climb the board.
+              Play a round.
             </span>
           </h1>
           <p className="mx-auto mt-4 max-w-140 text-base leading-relaxed text-[#9db3a6] sm:text-[17px]">
-            A browser playground of six quick games, all running on one coin wallet. Sign up for{' '}
-            <strong className="font-semibold text-[#eafff4]">$100 free coins</strong> or jump in
-            with the <strong className="font-semibold text-[#eafff4]">$50 guest trial</strong>.
+            Play six browser games, from a quick Plinko drop to a full Sudoku. Try as a guest with{' '}
+            <strong className="font-semibold text-[#eafff4]">50 arcade credits</strong>, or create a free account to start with{' '}
+            <strong className="font-semibold text-[#eafff4]">100</strong> and save your balance.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
-            <Link
+            <LandingLink
               href="/signup"
-              className="inline-flex min-h-14 items-center justify-center rounded-[14px] bg-[#3df5a0] px-6 py-3.5 font-display font-bold text-[#04150c] shadow-[0_0_32px_#3df5a055] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7be8ff]"
+              className="inline-flex min-h-14 items-center justify-center rounded-[14px] bg-[#3df5a0] px-6 py-3.5 font-display font-bold text-[#04150c] shadow-[0_0_20px_#3df5a033] hover:bg-[#71ffbb]"
             >
               Create free account
-            </Link>
-            <Link
+            </LandingLink>
+            <LandingLink
               href="/arcade"
-              className="inline-flex min-h-14 items-center justify-center rounded-[14px] border border-[#2a4a3a] px-6 py-3.5 font-display font-semibold text-[#eafff4] transition-colors hover:bg-[#0b130f] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7be8ff]"
+              className="inline-flex min-h-14 items-center justify-center rounded-[14px] border border-[#2a4a3a] px-6 py-3.5 font-display font-semibold text-[#eafff4] transition-colors hover:bg-[#0b130f]"
             >
-              Try as guest
-            </Link>
+              Play as guest
+            </LandingLink>
           </div>
           {/* <p className="mt-5 text-[13px] text-[#9db3a6]">
             No credit card. No downloads. Your name, your coins, your board.
@@ -243,7 +307,7 @@ export default function LandingPage() {
       <section id="how" className="border-y border-white/5 bg-dark-card/20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
           <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight text-center">
-            From zero to <span className="neon-text-cyan text-cyan-200">first win</span> in three steps
+            How to <span className="text-emerald-200">play</span>
           </h2>
           <div className="grid md:grid-cols-3 gap-4 sm:gap-6 mt-10">
             {STEPS.map((step) => (
@@ -253,7 +317,7 @@ export default function LandingPage() {
               >
                 <span
                   className="font-mono font-black text-4xl"
-                  style={{ color: step.accent, textShadow: `0 0 18px ${step.accent}66` }}
+                  style={{ color: step.accent, textShadow: `0 0 12px ${step.accent}33` }}
                 >
                   {step.n}
                 </span>
@@ -271,29 +335,30 @@ export default function LandingPage() {
         aria-label="Choose one of six arcade games"
         className="mx-auto w-full max-w-280 px-6 pb-10"
       >
-        <h2 className="text-2xl font-bold text-[#eafff4] font-mono text-center p-3 md:p-6"> Top Games in Arcade </h2>
+        <h2 className="text-2xl font-bold text-[#eafff4] font-mono text-center p-3 md:p-6">Pick your game</h2>
         <div ref={bentoRef} className="landing-bento">
           {GAME_ORDER.map((id) => {
             const game = GAMES[id];
+            const { description, badge } = GAME_CARD_COPY[id];
             const Icon = GAME_ICONS[id];
 
             return (
               <article key={id} className={id} data-game-id={id}>
-                <Link
+                <LandingLink
                   href={`/arcade/${id}`}
-                  aria-label={`${game.name}: ${game.tagline} ${game.payout}`}
+                  aria-label={`${game.name}: ${description} ${badge}`}
                   className="relative"
                 >
                   {id === 'plinko' ? (
                     <div className="flex h-full items-center justify-between gap-5">
                       <div className="min-w-0">
                         <span className="inline-flex rounded-full bg-[#3df5a0] px-2.5 py-1 font-mono text-[10px] font-bold text-[#04150c]">
-                          Up to 10x
+                          {badge}
                         </span>
                         <h2 className="mt-3 font-display text-[28px] font-bold text-[#eafff4]">
                           {game.name}
                         </h2>
-                        <p className="mt-1.5 text-xs text-[#9db3a6]">{game.tagline}</p>
+                        <p className="mt-1.5 text-xs text-[#9db3a6]">{description}</p>
                       </div>
                       <PlinkoIcon size={128} className="h-auto w-32 shrink-0" aria-hidden="true" />
                     </div>
@@ -303,9 +368,9 @@ export default function LandingPage() {
                         <h2 className="font-display text-xl font-bold text-[#eafff4]">
                           {game.name}
                         </h2>
-                        <p className="mt-2 text-sm text-[#9db3a6]">{game.tagline}</p>
+                        <p className="mt-2 text-sm text-[#9db3a6]">{description}</p>
                         <p className="mt-4 font-mono text-xs font-medium text-[#3df5a0]">
-                          2x per win
+                          {badge}
                         </p>
                       </div>
                      <svg
@@ -343,14 +408,14 @@ export default function LandingPage() {
                         <h2 className="font-display text-[22px] font-semibold leading-tight text-[#eafff4]">
                           {game.name}
                         </h2>
-                        <p className="mt-1.5 text-sm text-[#9db3a6]">{game.tagline}</p>
+                        <p className="mt-1.5 text-sm text-[#9db3a6]">{description}</p>
                         <span className="mt-auto pt-4 font-mono text-xs font-medium text-[#3df5a0]">
-                          {game.payout}
+                          {badge}
                         </span>
                       </div>
                     </div>
                   )}
-                </Link>
+                </LandingLink>
               </article>
             );
           })}
@@ -361,7 +426,7 @@ export default function LandingPage() {
       {/* ----------------------------- features ---------------------------- */}
       <section id="why" className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight text-center">
-          Built like a real arcade, <span className="neon-text text-green-100">not a toy</span>
+          Why <span className="neon-text text-green-100">Neon Arcade</span>
         </h2>
         <div className="grid sm:grid-cols-2 gap-4 sm:gap-5 mt-10">
           {FEATURES.map((feature) => (
@@ -388,27 +453,26 @@ export default function LandingPage() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 w-full">
         <div className="relative overflow-hidden rounded-3xl border border-green-500/25 bg-dark-card/70 p-8 sm:p-12 text-center neon-glow">
           <div className="pointer-events-none absolute -top-24 left-1/4 w-72 h-72 rounded-full bg-green-500/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl" />
           <h2 className="relative z-10 font-display font-bold text-2xl sm:text-4xl text-white tracking-tight">
-            Ready to ride the <span className="neon-text text-green-100">neon</span>?
+            Ready for your <span className="neon-text text-green-100">first round</span>?
           </h2>
           <p className="relative z-10 text-zinc-400 mt-3 max-w-xl mx-auto">
-            Grab $100 free coins when you sign up — or take the $50 guest trial
-            for a spin first. Either way, the board is waiting.
+            Start as a guest, or create a free account to keep your arcade balance between visits.
           </p>
           <div className="relative z-10 mt-7 flex flex-wrap justify-center gap-3">
-            <Link
+            <LandingLink
               href="/signup"
-              className="px-6 py-3.5 rounded-xl bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold hover:opacity-90 transition-opacity"
+              className="px-6 py-3.5 rounded-xl bg-[#3df5a0] text-[#04150c] font-bold hover:opacity-90 transition-opacity"
             >
-              Sign up free
-            </Link>
-            <Link
+              Create free account
+            </LandingLink>
+            <LandingLink
               href="/arcade"
               className="px-6 py-3.5 rounded-xl border border-white/15 text-white font-semibold hover:bg-white/5 transition-colors"
             >
-              Enter as guest
-            </Link>
+              Play as guest
+            </LandingLink>
           </div>
         </div>
       </section>
@@ -417,12 +481,12 @@ export default function LandingPage() {
       <footer className="border-t border-white/5 py-8 mt-auto">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-sans text-zinc-600 text-xs flex items-center gap-1.5">
-            Neon Arcade: six games, one balance, endless reruns.
+            Neon Arcade · Six browser games, one shared balance.
           </p>
           <div className="flex items-center gap-5 text-xs text-zinc-600">
-            <Link href="/arcade" className="hover:text-green-400 transition-colors">Arcade</Link>
-            <Link href="/signup" className="hover:text-green-400 transition-colors">Sign up</Link>
-            <Link href="/login" className="hover:text-green-400 transition-colors">Log in</Link>
+            <LandingLink href="/arcade" className="hover:text-green-400 transition-colors">Arcade</LandingLink>
+            <LandingLink href="/signup" className="hover:text-green-400 transition-colors">Sign up</LandingLink>
+            <LandingLink href="/login" className="hover:text-green-400 transition-colors">Sign in</LandingLink>
           </div>
         </div>
       </footer>

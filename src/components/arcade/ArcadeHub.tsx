@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import Link from 'next/link';
 import { GAME_ICONS } from '@/components/games/iconMap';
 import { GAMES, GAME_ORDER, DIFFICULTY_STYLES } from '@/lib/games';
@@ -95,7 +96,7 @@ export default function ArcadeHub() {
   const sessionDelta = sessionBaseline == null ? 0 : balance - sessionBaseline;
   const sessionTone =
     sessionDelta > 0.001 ? 'text-emerald-300' : sessionDelta < -0.001 ? 'text-red-400' : 'text-zinc-400';
-  const sessionLabel = `${sessionDelta > 0 ? '+' : sessionDelta < 0 ? '−' : ''}$${Math.abs(sessionDelta).toFixed(2)}`;
+  const sessionSign = sessionDelta > 0 ? '+' : sessionDelta < 0 ? '−' : '';
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -118,7 +119,7 @@ export default function ArcadeHub() {
                 Choose your <span className="text-emerald-100 neon-text">game.</span>
               </h1>
               {/* <p className="mt-3 backdrop-blur-xs max-w-xl text-sm leading-relaxed text-zinc-500 sm:text-base">
-                Six quick cabinets, one shared wallet. Every round costs $1 : win it back, then take
+                Six quick cabinets, one shared wallet. Every round costs <CreditAmount amount={1} /> : win it back, then take
                 the next one.
               </p> */}
             </div>
@@ -126,7 +127,7 @@ export default function ArcadeHub() {
             <dl className="grid w-full backdrop-blur-xs max-w-md shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-white/6 bg-white/2 lg:w-auto">
               {[
                 { label: 'Cabinets', value: '06' },
-                { label: 'Paid games from', value: '$1' },
+                { label: 'Paid games from', value: <CreditAmount amount={1} /> },
                 { label: 'Top payout', value: '10×' },
               ].map((stat, index) => (
                 <div
@@ -169,14 +170,14 @@ export default function ArcadeHub() {
             <div className="relative">
               <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">Balance</p>
               <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-white">
-                ${balance.toFixed(2)}
+                <CreditAmount amount={balance.toFixed(2)} />
               </p>
             </div>
 
             <div className="relative">
               <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">Session</p>
               <p className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${sessionTone}`}>
-                {sessionLabel}
+                {sessionSign}<CreditAmount amount={Math.abs(sessionDelta).toFixed(2)} />
               </p>
             </div>
 
@@ -200,7 +201,7 @@ export default function ArcadeHub() {
                     href="/signup"
                     className="arcade-cta inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-xs font-semibold transition-all sm:flex-none"
                   >
-                    Join free — $100
+                    Join free — <CreditAmount amount={100} />
                   </Link>
                 </>
               )}
@@ -210,7 +211,7 @@ export default function ArcadeHub() {
               <p className="relative w-full text-[11px] leading-relaxed text-red-400">
                 {isSignedIn
                   ? 'Wallet empty — win a round to refill it.'
-                  : 'Trial credits used up — sign up for a fresh $100.'}
+                  : <>Trial credits used up — sign up for a fresh <CreditAmount amount={100} />.</>}
               </p>
             )}
             </aside>
@@ -229,7 +230,7 @@ export default function ArcadeHub() {
               </h2>
             </div>
             {/* <p className="max-w-fit backdrop-blur-xs font-mono text-[11px] text-zinc-500">
-              06 games <span className="px-1 text-zinc-700">·</span> $1 entry
+              06 games <span className="px-1 text-zinc-700">·</span> <CreditAmount amount={1} /> entry
             </p> */}
           </div>
 

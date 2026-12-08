@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import GameStartButton from '@/components/games/GameStartButton';
 
 import { useEffect, useRef, useState } from 'react';
@@ -226,7 +227,7 @@ export default function Plinko() {
                     balance < 10 ? 'text-red-400' : balance < 30 ? 'text-yellow-400' : 'text-green-400'
                   }`}
                 >
-                  ${balance.toFixed(2)}
+                  <CreditAmount amount={balance.toFixed(2)} />
                 </p>
               </div>
               <div className="text-right">
@@ -241,9 +242,9 @@ export default function Plinko() {
                 </p>
               </div>
             </div>
-            <p className="mt-2 text-[10px] text-gray-500 uppercase tracking-wider">
+            {/* <p className="mt-2 text-[10px] text-gray-500 uppercase tracking-wider">
               Wallet saved in IndexedDB
-            </p>
+            </p> */}
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">

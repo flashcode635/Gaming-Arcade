@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
@@ -192,7 +193,7 @@ export default function Minesweeper() {
                 <p className={`text-2xl sm:text-3xl font-black font-mono ${
                   balance < 10 ? 'text-red-400' : balance < 30 ? 'text-yellow-400' : 'text-green-400'
                 }`}>
-                  ${balance.toFixed(2)}
+                  <CreditAmount amount={balance.toFixed(2)} />
                 </p>
               </div>
               {gameStarted && (
@@ -201,7 +202,7 @@ export default function Minesweeper() {
                   <p className={`text-lg sm:text-xl font-bold font-mono ${
                     winnings > 0 ? 'text-green-400' : 'text-gray-400'
                   }`}>
-                    ${winnings.toFixed(2)}
+                    <CreditAmount amount={winnings.toFixed(2)} />
                   </p>
                 </div>
               )}
@@ -216,7 +217,7 @@ export default function Minesweeper() {
             </div>
             <div className="bg-dark-card/90 rounded-lg p-2 sm:p-3 text-center border border-green-500/10">
               <p className="text-gray-500 text-[10px] sm:text-xs">Per Gem</p>
-              <p className="text-cyan-400 font-bold text-base sm:text-lg tabular-nums">${(gameStarted ? currentBet : betAmount) / 5}</p>
+              <p className="text-cyan-400 font-bold text-base sm:text-lg tabular-nums"><CreditAmount amount={(gameStarted ? currentBet : betAmount) / 5} /></p>
             </div>
           </div>
 
@@ -239,10 +240,10 @@ export default function Minesweeper() {
                   className="absolute right-0 top-[calc(100%+6px)] z-30 w-40 sm:w-48 rounded-lg border border-green-500/30 bg-dark-card/95 backdrop-blur-md p-2 sm:p-2.5 shadow-xl opacity-0 invisible pointer-events-none scale-95 origin-top-right transition-all duration-200 group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:pointer-events-auto group-focus-within:scale-100"
                 >
                   <p className="text-green-400 text-xs sm:text-[13px] font-semibold leading-tight tabular-nums">
-                    💎 Each gem = ${(betAmount / 5).toFixed(2)}
+                    💎 Each gem = <CreditAmount amount={(betAmount / 5).toFixed(2)} />
                   </p>
                   <p className="mt-1 text-gray-400 text-[11px] sm:text-[12px] leading-snug tabular-nums">
-                    Win up to ${((TOTAL_GEMS * betAmount) / 5).toFixed(2)}
+                    Win up to <CreditAmount amount={((TOTAL_GEMS * betAmount) / 5).toFixed(2)} />
                   </p>
                 </div>
               </div>
@@ -298,7 +299,7 @@ export default function Minesweeper() {
                 onClick={startGame}
                 disabled={balance < betAmount}
               >
-                Start Game (-${betAmount})
+                Start Game (-<CreditAmount amount={betAmount} />)
               </GameStartButton>
             ) : !gameOver ? (
               <div className="space-y-2 sm:space-y-3">
@@ -306,7 +307,7 @@ export default function Minesweeper() {
                   onClick={cashOut}
                   className="w-full font-bold py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base bg-linear-to-r from-yellow-500 to-orange-500 text-black hover:opacity-90 neon-glow cursor-pointer"
                 >
-                  <span className="tabular-nums">Cash Out (${winnings.toFixed(2)})</span>
+                  <span className="tabular-nums">Cash Out (<CreditAmount amount={winnings.toFixed(2)} />)</span>
                 </button>
                 {gemsFound > 0 && (
                   <button
@@ -342,12 +343,12 @@ export default function Minesweeper() {
                 gameResult === 'win' ? 'text-green-400' : 'text-red-400'
               }`}>
                 {gameResult === 'win' 
-                  ? `🎉 You won $${winnings.toFixed(2)}!` 
-                  : `💥 Hit a mine! Lost $${currentBet.toFixed(2)}`}
+                  ? <>🎉 You won <CreditAmount amount={winnings.toFixed(2)} />!</>
+                  : <>💥 Hit a mine! Lost <CreditAmount amount={currentBet.toFixed(2)} /></>}
               </p>
               {gameResult === 'win' && (
                 <p className="text-xs text-gray-400 text-center mt-1">
-                  Found {gemsFound} gems × ${(currentBet / 5).toFixed(2)} per gem
+                  Found {gemsFound} gems × <CreditAmount amount={(currentBet / 5).toFixed(2)} /> per gem
                 </p>
               )}
             </div>
@@ -371,7 +372,7 @@ export default function Minesweeper() {
                     Each gem = Bet ÷ 5
                   </p> */}
                   {/* <p className="text-gray-400 text-[10px] mt-1">
-                    {mode === 'basic' ? 'Basic: Max bet $8' : 'Advanced: Max bet $20'}
+                    {mode === 'basic' ? 'Basic' : 'Advanced'}: Max bet <CreditAmount amount={mode === 'basic' ? 8 : 20} />
                   </p> */}
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { CreditAmount, GamePayoutLabel } from '@/components/ui/CreditAmount';
 import Image from "next/image";
 import Link from "next/link";
 import type { GameMeta } from "../../lib/games";
@@ -44,6 +45,7 @@ return (
                     </h3>
                     <p className="text-sm leading-relaxed text-zinc-500 group-hover:text-zinc-300 duration-200 line-clamp-3">
                       {game.description}
+                      {game.solveReward !== undefined && <> Solve it to earn <CreditAmount amount={game.solveReward} />.</>}
                     </p>
                   </div>
 
@@ -58,7 +60,7 @@ return (
                       className="px-2.5 py-1.25 rounded-md text-[10px] text-center leading-none font-mono font-bold"
                       style={{ color: game.accent, background: `${game.accent}14` }}
                     >
-                      {game.payout}
+                      <GamePayoutLabel payout={game.payout} />
                     </span>
                   </div>
 

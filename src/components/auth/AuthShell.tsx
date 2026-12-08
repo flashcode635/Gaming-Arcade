@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount, GamePayoutLabel } from '@/components/ui/CreditAmount';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { GAME_ICONS } from '@/components/games/iconMap';
@@ -61,7 +62,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-white text-sm font-semibold truncate">{game.name}</p>
-                  <p className="text-zinc-500 text-[11px] truncate">{game.payout}</p>
+                  <p className="text-zinc-500 text-[11px] truncate"><GamePayoutLabel payout={game.payout} /></p>
                 </div>
               </div>
             );
@@ -70,10 +71,10 @@ export default function AuthShell({ children }: { children: ReactNode }) {
 
         {/* <div className="relative z-10 flex items-center gap-3 flex-wrap">
           <span className="px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-mono font-semibold">
-            $100 free coins on sign-up
+            <CreditAmount amount={100} /> free coins on sign-up
           </span>
           <span className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono font-semibold">
-            Guest trial — $50 to play
+            Guest trial — <CreditAmount amount={50} /> to play
           </span>
         </div> */}
       </aside>

@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import Link from 'next/link';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 import { openCommandMenu } from '@/components/core/CommandMenu';
@@ -70,7 +71,7 @@ export const TopBar = () => {
             Wallet
           </span>
           <span className={`font-mono text-[13px] font-bold tabular-nums ${walletTone}`}>
-            ${balance.toFixed(2)}
+            <CreditAmount amount={balance.toFixed(2)} />
           </span>
         </div>
 

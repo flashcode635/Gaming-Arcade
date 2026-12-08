@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -228,7 +229,7 @@ export default function SettingsPage() {
               <div className="text-right">
                 <span className="text-xs text-gray-400">Current Balance</span>
                 <p className="text-xl sm:text-2xl font-black font-mono text-green-400 tabular-nums">
-                  ${balance.toFixed(2)}
+                  <CreditAmount amount={balance.toFixed(2)} />
                 </p>
               </div>
             </div>

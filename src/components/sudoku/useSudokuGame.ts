@@ -14,7 +14,7 @@ import {
 import { useSavedGame } from '@/hooks/useSavedGame';
 import { useGameCurrency } from '@/context/GameCurrencyContext';
 
-/** Registry promise: every new game costs $1, solving pays $5. */
+/** Registry promise: every new game costs 1 credit, solving pays 5 credits. */
 const SUDOKU_COST = 1;
 export const SUDOKU_WIN_PAYOUT = 5;
 

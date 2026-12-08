@@ -1,0 +1,39 @@
+.action {
+  position: relative;
+}
+
+.action:focus-visible {
+  outline: 2px solid #3df5a0;
+  outline-offset: 3px;
+}
+
+.action:active {
+  box-shadow: inset 0 0 0 2px #3df5a0, 0 0 12px #3df5a066;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action:active {
+    translate: 0 2px;
+    scale: 0.97;
+  }
+}
+
+.pending {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3df5a0;
+  box-shadow: 0 0 0 1px #04150c;
+  pointer-events: none;
+  visibility: hidden;
+  animation: show-pending 0s 400ms forwards;
+}
+
+@keyframes show-pending {
+  to {
+    visibility: visible;
+  }
+}

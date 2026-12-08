@@ -1,3 +1,5 @@
+import NeonCoinIcon from '@/components/ui/NeonCoinIcon';
+import { CreditAmount } from '@/components/ui/CreditAmount';
 interface BetAmountSliderProps {
     setBetAmount: (amount: number) => void;
     maxBet: number;
@@ -23,12 +25,9 @@ export const BetAmountSlider = ({
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <p className="text-gray-400 text-xs sm:text-sm">Bet Amount</p>
-                    {/* <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${accentText} ${accentBorder} ${isCyan ? 'bg-cyan-500/10' : 'bg-green-500/10'} font-semibold tracking-wide`}>
-                      USD
-                    </span> */}
                   </div>
                   <div className={`flex items-center gap-0.5 ${isCyan ? 'bg-cyan-500/5' : 'bg-green-500/5'} px-2.5 py-1 rounded-lg border ${accentBorder} ${isCyan ? 'focus-within:border-cyan-500/60' : 'focus-within:border-green-500/60'} transition-colors`}>
-                    <span className={`${accentText} font-bold text-sm sm:text-base`}>$</span>
+                    <NeonCoinIcon size="1em" className="shrink-0" aria-hidden="true" />
                     <input
                       type="number"
                       min={1}
@@ -38,7 +37,7 @@ export const BetAmountSlider = ({
                         const v = Number(e.target.value);
                         setBetAmount(Math.min(maxBet, Math.max(1, v || 1)));
                       }}
-                      aria-label="Bet amount"
+                      aria-label="Bet amount in credits"
                       className={`bg-transparent ${accentText} font-bold text-lg sm:text-xl w-20 outline-none text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
                     />
                   </div>
@@ -64,7 +63,7 @@ export const BetAmountSlider = ({
                       step="1"
                       value={betAmount}
                       onChange={(e) => setBetAmount(Number(e.target.value))}
-                      aria-label="Bet amount slider"
+                      aria-label="Bet amount slider in credits"
                       className={`w-full h-2 rounded-full appearance-none cursor-pointer outline-none
                         [&::-webkit-slider-thumb]:appearance-none
                         [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
@@ -99,8 +98,8 @@ export const BetAmountSlider = ({
 
                 {/* Min / Max labels (aligned with track) */}
                 <div className="flex justify-between mt-0.5 px-10">
-                  <span className="text-gray-500 text-[10px]">$1</span>
-                  <span className="text-gray-500 text-[10px]">${maxBet}</span>
+                  <span className="text-gray-500 text-[10px]"><CreditAmount amount={1} /></span>
+                  <span className="text-gray-500 text-[10px]"><CreditAmount amount={maxBet} /></span>
                 </div>
 
                 {/* Quick pick buttons */}

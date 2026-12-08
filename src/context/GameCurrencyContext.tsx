@@ -27,7 +27,7 @@ interface GameCurrencyContextType {
    */
   loginUser: (username: string, options?: { balance?: number; token?: string }) => void;
   /**
-   * Gmail-style soft logout: switches to the $50 guest trial right away, then
+   * Gmail-style soft logout: switches to the 50-credit guest trial right away, then
    * keeps a local snapshot during the undo window. Pair with
    * an Undo toast — `undoLogout()` inside the window restores everything.
    */
@@ -84,7 +84,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
   const { balance, username, sessionBaseline, isAuthLoaded } = wallet;
 
   // Boot: load the wallet and the player profile from IndexedDB, then decide
-  // the starting funds. Signed-out players with no saved wallet start a $50
+  // the starting funds. Signed-out players with no saved wallet start a 50-credit
   // trial; signed-in players keep their saved balance (signup grants 100).
   useEffect(() => {
     let active = true;

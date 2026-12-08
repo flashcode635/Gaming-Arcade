@@ -14,6 +14,8 @@ export type GameType =
   | "memory"
   | "minesweeper";
 
+export type GamePayout = string | { amount: number | string; before?: string; after?: string };
+
 export interface GameMeta {
   /** URL slug under /arcade/<slug> */
   id: GameType;
@@ -22,12 +24,13 @@ export interface GameMeta {
   tagline: string;
   description: string;
   difficulty: "Easy" | "Medium" | "Hard";
-  /** Cost per turn / per drop in $. */
+  /** Cost per turn or drop in arcade credits. */
   costPerTurn: number;
   /** Accent color (hex) used across cards, badges and glows. */
   accent: string;
   /** Payout or free-entry label shown on game cards. */
-  payout: string;
+  payout: GamePayout;
+  solveReward?: number;
 }
 
 /**
@@ -64,11 +67,12 @@ export const GAMES: Record<GameType, GameMeta> = {
     name: "Sudoku",
     image: sudoku,
     tagline: "The classic 9x9 puzzle",
-    description: "Fill the 9x9 grid with pure logic. No guessing, no math, just focus. Solve it to earn $5.",
+    description: "Fill the 9x9 grid with pure logic. No guessing, no math, just focus.",
     difficulty: "Medium",
     costPerTurn: 1,
     accent: "#39d98a",
-    payout: "Solve = +$5",
+    payout: { amount: 5, before: "Solve = +" },
+    solveReward: 5,
   },
   tictactoe: {
     id: "tictactoe",
@@ -90,7 +94,7 @@ export const GAMES: Record<GameType, GameMeta> = {
     difficulty: "Medium",
     costPerTurn: 1,
     accent: "#82f5b0",
-    payout: `$${SNAKE_APPLE_PAYOUT.toFixed(2)} / apple`,
+    payout: { amount: SNAKE_APPLE_PAYOUT.toFixed(2), after: " / apple" },
   },
   memory: {
     id: "memory",

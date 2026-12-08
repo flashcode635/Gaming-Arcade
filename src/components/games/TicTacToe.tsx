@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
@@ -136,9 +137,9 @@ export default function TicTacToe() {
     if (winner) {
       // The bot winning pays nothing; every other win pays 2x.
       const paid = gameMode === 'ai' && winner === 'X';
-      return `${winner} Wins! 🎉${paid ? ` +$${WIN_PAYOUT}` : ''}`;
+      return <>{winner} Wins! 🎉{paid && <> +<CreditAmount amount={WIN_PAYOUT} /></>}</>;
     }
-    if (isDraw) return `It's a Draw!${gameMode === 'ai' ? ` $${DRAW_REFUND} refunded` : ''}`;
+    if (isDraw) return <>It's a Draw!{gameMode === 'ai' && <> <CreditAmount amount={DRAW_REFUND} /> refunded</>}</>;
     if (gameMode === 'ai') {
       return isAiThinking ? "AI is thinking…" : "Your Turn (X)";
     }
@@ -225,7 +226,7 @@ export default function TicTacToe() {
             className="w-auto min-w-0 flex-1"
           >
             <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-            {gameMode === 'pvp' ? (isGameActive ? 'New Match' : 'Start Match') : balance >= GAME_COST ? `New Round (-$${GAME_COST})` : 'Not Enough Credits'}
+            {gameMode === 'pvp' ? (isGameActive ? 'New Match' : 'Start Match') : balance >= GAME_COST ? <>New Round (-<CreditAmount amount={GAME_COST} />)</> : 'Not Enough Credits'}
           </GameStartButton>
           <button
             disabled={isBusy}

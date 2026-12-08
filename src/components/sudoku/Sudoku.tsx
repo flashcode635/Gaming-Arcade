@@ -1,6 +1,7 @@
 // Sudoku.tsx
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import GameStartButton from '@/components/games/GameStartButton';
 
 import { useEffect, useRef } from 'react';
@@ -121,7 +122,7 @@ function DifficultyButtons({ game }: { game: SudokuGame }) {
           key={d}
           onClick={() => startNewGame(d)}
           disabled={!canStartNewGame && difficulty !== d}
-          title={canStartNewGame ? undefined : 'Need $1 to start a new game'}
+          title={canStartNewGame ? undefined : 'Need 1 credit to start a new game'}
           className={`px-2 sm:px-3 py-1 min-h-11 sm:min-h-0 rounded-lg text-xs sm:text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
             difficulty === d
               ? 'bg-green-500 text-black'
@@ -187,7 +188,7 @@ const svgSize= "w-6 h-6";
         <button
           onClick={() => startNewGame(difficulty)}
           disabled={!canStartNewGame}
-          title={canStartNewGame ? 'New Game (-$1)' : 'Need $1 to start a new game'}
+          title={canStartNewGame ? 'New Game (-1 credit)' : 'Need 1 credit to start a new game'}
           className={`${btnClass} bg-linear-to-r from-green-500 to-emerald-700 text-black disabled:opacity-40 disabled:cursor-not-allowed`}
           aria-label="New Game"
         >
@@ -228,7 +229,7 @@ function BoardOverlay({ game }: { game: SudokuGame }) {
             disabled={!canStartNewGame}
             className="mt-3"
           >
-            {canStartNewGame ? 'Try Again (-$1)' : 'Out of Credits'}
+            {canStartNewGame ? <>Try Again (-<CreditAmount amount={1} />)</> : 'Out of Credits'}
           </GameStartButton>
         </div>
       </div>
@@ -259,7 +260,7 @@ export default function Sudoku() {
     hasStarted,
   } = game;
 
-  // "Solve to win" → +$5, credited exactly once per solved game.
+  // "Solve to win" → +5 credits, credited exactly once per solved game.
   const paidRef = useRef(false);
   useEffect(() => {
     if (won) {
@@ -277,13 +278,13 @@ export default function Sudoku() {
       <div className="flex min-h-screen items-center justify-center px-4 py-8">
         <div className="w-full max-w-sm rounded-xl border border-green-500/20 bg-dark-card/90 p-6 text-center">
           <h1 className="text-xl font-bold text-green-400">Sudoku</h1>
-          <p className="mt-2 text-sm text-gray-400">Start a round for $1.00.</p>
+          <p className="mt-2 text-sm text-gray-400">Start a round for <CreditAmount amount={'1.00'} />.</p>
           <GameStartButton
             onClick={() => startNewGame(difficulty)}
             disabled={!canStartNewGame}
             className="mt-5"
           >
-            {canStartNewGame ? 'Start Game (-$1.00)' : 'Not Enough Credits'}
+            {canStartNewGame ? <>Start Game (-<CreditAmount amount={'1.00'} />)</> : 'Not Enough Credits'}
           </GameStartButton>
         </div>
       </div>
@@ -310,7 +311,7 @@ export default function Sudoku() {
               value={difficulty}
               onChange={event => startNewGame(event.target.value as Difficulty)}
               disabled={!canStartNewGame}
-              title={canStartNewGame ? undefined : 'Need $1 to start a new game'}
+              title={canStartNewGame ? undefined : 'Need 1 credit to start a new game'}
               className="h-9 rounded-lg border border-green-500/30 bg-dark-surface px-2 text-xs font-semibold text-green-400 outline-none disabled:opacity-40"
               aria-label="Difficulty"
             >
@@ -335,7 +336,7 @@ export default function Sudoku() {
               onClick={() => startNewGame(difficulty)}
               disabled={!canStartNewGame}
               className="control-button w-11 min-h-11 bg-linear-to-r from-green-500 to-emerald-700 text-black disabled:opacity-40 disabled:cursor-not-allowed"
-              title={canStartNewGame ? 'Restart (-$1)' : 'Need $1 to start a new game'}
+              title={canStartNewGame ? 'Restart (-1 credit)' : 'Need 1 credit to start a new game'}
               aria-label="Restart"
             >
               <ResetIcon className="w-5 h-5" />
@@ -360,7 +361,7 @@ export default function Sudoku() {
           )}
           {won && (
             <div className="mt-4 text-center p-4 bg-green-500/10 border border-green-500/30 rounded-xl">
-              <p className="text-green-400 text-xl font-bold tabular-nums">Congratulations! +${SUDOKU_WIN_PAYOUT.toFixed(2)}</p>
+              <p className="text-green-400 text-xl font-bold tabular-nums">Congratulations! +<CreditAmount amount={SUDOKU_WIN_PAYOUT.toFixed(2)} /></p>
               <p className="text-green-300 text-sm">Solved with {formatTime(timer)} remaining</p>
             </div>
           )}
@@ -405,7 +406,7 @@ export default function Sudoku() {
             )}
             {won && (
               <p className="rounded-xl border border-green-500/30 bg-green-500/10 p-3 text-center text-sm font-bold text-green-400 tabular-nums">
-                Congratulations! +${SUDOKU_WIN_PAYOUT.toFixed(2)}
+                Congratulations! +<CreditAmount amount={SUDOKU_WIN_PAYOUT.toFixed(2)} />
               </p>
             )}
           </aside>

@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount, GamePayoutLabel } from '@/components/ui/CreditAmount';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -93,7 +94,7 @@ export default function CommandMenu() {
                   className="ml-auto text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
                   style={{ color: game.accent, background: `${game.accent}1f` }}
                 >
-                  {game.payout}
+                  <GamePayoutLabel payout={game.payout} />
                 </span>
               </CommandItem>
             );
@@ -161,7 +162,7 @@ export default function CommandMenu() {
                 <span className="w-4 h-4 rounded-sm bg-green-500 text-black text-[9px] font-black flex items-center justify-center">
                   +
                 </span>
-                Sign up — $100 free coins
+                Sign up — <CreditAmount amount={100} /> free coins
               </CommandItem>
               <CommandItem value="log in existing account" onSelect={() => go('/login')} className="text-cyan-300">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-4 h-4">

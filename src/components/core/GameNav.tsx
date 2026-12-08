@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { GAME_ICONS } from '@/components/games/iconMap';
@@ -67,7 +68,7 @@ export default function GameNav() {
             }}
           >
             <span className="font-mono text-xs font-bold tabular-nums sm:text-sm">
-              ${balance.toFixed(2)}
+              <CreditAmount amount={balance.toFixed(2)} />
             </span>
           </div>
           <ProfileMenu />

@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 import { SNAKE_APPLE_PAYOUT } from '@/lib/games';
@@ -280,13 +281,13 @@ export default function Snake() {
               <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center">
                 <p className="text-green-400 text-2xl font-bold mb-2">Game Over!</p>
                 <p className="text-white text-lg">Score: {score}</p>
-                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)}</p>
+                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned <CreditAmount amount={((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)} /></p>
                 <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
                   className="mt-4 w-auto lg:hidden"
                 >
-                  {balance >= GAME_COST ? `Play Again (-$${GAME_COST})` : 'Not Enough Credits'}
+                  {balance >= GAME_COST ? <>Play Again (-<CreditAmount amount={GAME_COST} />)</> : 'Not Enough Credits'}
                 </GameStartButton>
               </div>
             )}
@@ -296,13 +297,13 @@ export default function Snake() {
                 <p className="text-cyan-400 text-2xl font-bold mb-1">You Win!</p>
                 <p className="text-green-400 text-sm mb-2">You covered the whole board!</p>
                 <p className="text-white text-lg">Score: {score}</p>
-                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned ${((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)}</p>
+                <p className="text-cyan-300 text-sm mt-1 tabular-nums">Earned <CreditAmount amount={((Math.floor(score / 10)) * SNAKE_APPLE_PAYOUT).toFixed(2)} /></p>
                 <GameStartButton
                   onClick={resetGame}
                   disabled={balance < GAME_COST}
                   className="mt-4 w-auto lg:hidden"
                 >
-                  {balance >= GAME_COST ? `Play Again (-$${GAME_COST})` : 'Not Enough Credits'}
+                  {balance >= GAME_COST ? <>Play Again (-<CreditAmount amount={GAME_COST} />)</> : 'Not Enough Credits'}
                 </GameStartButton>
               </div>
             )}
@@ -319,10 +320,10 @@ export default function Snake() {
                   disabled={balance < GAME_COST}
                   className="w-auto lg:hidden"
                 >
-                  {balance >= GAME_COST ? `Start Game (-$${GAME_COST})` : 'Not Enough Credits'}
+                  {balance >= GAME_COST ? <>Start Game (-<CreditAmount amount={GAME_COST} />)</> : 'Not Enough Credits'}
                 </GameStartButton>
                 <p className="mt-3 text-center text-xs text-gray-400">
-                  Every apple pays ${SNAKE_APPLE_PAYOUT.toFixed(2)}
+                  Every apple pays <CreditAmount amount={SNAKE_APPLE_PAYOUT.toFixed(2)} />
                 </p>
               </div>
             )}
@@ -378,8 +379,8 @@ export default function Snake() {
                 {balance < GAME_COST
                   ? 'Not Enough Credits'
                   : gameOver || gameWon
-                    ? `Play Again (-$${GAME_COST})`
-                    : isGameActive ? 'New Game' : `Start Game (-$${GAME_COST})`}
+                    ? <>Play Again (-<CreditAmount amount={GAME_COST} />)</>
+                    : isGameActive ? 'New Game' : <>Start Game (-<CreditAmount amount={GAME_COST} />)</>}
               </span>
             </GameStartButton>
           </div>

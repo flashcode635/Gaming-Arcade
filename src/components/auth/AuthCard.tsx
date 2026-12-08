@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import { CreditAmount } from '@/components/ui/CreditAmount';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -52,7 +54,7 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState<Availability>('idle');
 
@@ -170,7 +172,7 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
       loginUser(player, { balance: serverBalance, token: data.token });
       setSuccess(
         mode === 'signup'
-          ? `Welcome to Neon Arcade, ${player} — $${(serverBalance ?? 100).toFixed(0)} added!`
+          ? <>Welcome to Neon Arcade, {player} — <CreditAmount amount={(serverBalance ?? 100).toFixed(0)} /> added!</>
           : `Welcome back, ${player}!`,
       );
       setTimeout(() => router.replace(readNextPath()), 600);
@@ -306,7 +308,7 @@ export default function AuthCard({ initialMode }: AuthCardProps) {
             disabled={busy}
             className="w-full bg-linear-to-r from-green-500 to-emerald-700 text-black font-bold py-3 rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-green-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {busy ? 'Please wait…' : mode === 'signup' ? 'Create account — $100 free' : 'Log in'}
+            {busy ? 'Please wait…' : mode === 'signup' ? <>Create account — <CreditAmount amount={100} /> free</> : 'Log in'}
           </button>
         </form>
 
