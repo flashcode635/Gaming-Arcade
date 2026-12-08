@@ -26,7 +26,7 @@ export interface GameMeta {
   costPerTurn: number;
   /** Accent color (hex) used across cards, badges and glows. */
   accent: string;
-  /** Payout hint shown on the landing page. */
+  /** Payout or free-entry label shown on game cards. */
   payout: string;
 }
 
@@ -101,7 +101,7 @@ export const GAMES: Record<GameType, GameMeta> = {
     difficulty: "Easy",
     costPerTurn: 0,
     accent: "#48d9a0",
-    payout: "Free to play",
+    payout: "Free",
   },
   minesweeper: {
     id: "minesweeper",

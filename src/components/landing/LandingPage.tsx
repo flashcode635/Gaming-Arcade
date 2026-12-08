@@ -84,7 +84,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Play and climb',
-    body: 'Every game costs $1 a turn and pays back its own way. Cash in, chase the multipliers, brag on the leaderboard.',
+    body: 'Play Memory Match for free, or use your wallet credits to chase payouts in other games.',
     accent: '#f472b6',
   },
 ];

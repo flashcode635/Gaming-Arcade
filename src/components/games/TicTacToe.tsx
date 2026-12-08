@@ -3,7 +3,7 @@
 import { useSavedGame } from '@/hooks/useSavedGame';
 import GameStartButton from '@/components/games/GameStartButton';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ResetIcon } from '../../assets/svg/Icons';
 import { useGameCurrency } from '../../context/GameCurrencyContext';
 
@@ -11,6 +11,7 @@ type Cell = 'X' | 'O' | null;
 type Board = Cell[];
 type GameMode = 'pvp' | 'ai';
 const GAME_COST = 1;
+const AI_THINKING_MS = 1500;
 /** Registry payout promise: "2x per win", "Draw = refund". */
 const WIN_PAYOUT = 2 * GAME_COST;
 const DRAW_REFUND = GAME_COST;
@@ -27,8 +28,19 @@ export default function TicTacToe() {
   const [scores, setScores] = useState({ X: 0, O: 0, draws: 0 });
   const [winLine, setWinLine] = useState<number[] | null>(null);
 
+  const [isBusy, setIsBusy] = useState(false);
+  const [isAiThinking, setIsAiThinking] = useState(false);
+  const thinkingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (thinkingTimer.current !== null) clearTimeout(thinkingTimer.current);
+  }, []);
+
   const winner = checkWinner(board);
   const isDraw = !winner && board.every(cell => cell !== null);
+
+  const roundInProgress = isGameActive && !winner && !isDraw;
+  const canPlay = roundInProgress && !isBusy;
 
   const findWinLine = useCallback((b: Board): number[] | null => {
     for (const combo of WINNING_COMBOS) {
@@ -40,64 +52,72 @@ export default function TicTacToe() {
     return null;
   }, []);
 
-  const handleClick = async (index: number) => {
-    if (!isGameActive || board[index] || winner || isDraw) return;
-    if (gameMode === 'ai' && !isXTurn) return;
-
-    if (signed) {
-      const reply=await send(false,{cell:index});
-      if (!reply?.board) return;
-      const next=reply.board;
-      setBoard(next);
-      const winning=checkWinner(next);
-      if (winning) {setWinLine(findWinLine(next)); setScores(s=>({...s,[winning]:s[winning]+1}));}
-      else if (!next.includes(null)) setScores(s=>({...s,draws:s.draws+1}));
-      if (gameMode==='pvp') setIsXTurn(!isXTurn);
-      return;
-    }
-    const newBoard = [...board];
-    newBoard[index] = isXTurn ? 'X' : 'O';
-    setBoard(newBoard);
-
-    const newWinner = checkWinner(newBoard);
-    const newDraw = !newWinner && newBoard.every(cell => cell !== null);
-
-    if (newWinner) {
-      setWinLine(findWinLine(newBoard));
-      setScores(prev => ({ ...prev, [newWinner]: prev[newWinner as 'X' | 'O'] + 1 }));
-      if (gameMode === 'ai' && newWinner === 'X') addBalance(WIN_PAYOUT);
-    } else if (newDraw) {
+  const applyMove = (nextBoard: Board) => {
+    setBoard(nextBoard);
+    const winningMark = checkWinner(nextBoard);
+    if (winningMark) {
+      setWinLine(findWinLine(nextBoard));
+      setScores(prev => ({ ...prev, [winningMark]: prev[winningMark] + 1 }));
+      if (!signed && gameMode === 'ai' && winningMark === 'X') addBalance(WIN_PAYOUT);
+    } else if (!nextBoard.includes(null)) {
       setScores(prev => ({ ...prev, draws: prev.draws + 1 }));
-      if (gameMode === 'ai') addBalance(DRAW_REFUND);
+      if (!signed && gameMode === 'ai') addBalance(DRAW_REFUND);
     }
-
-    setIsXTurn(!isXTurn);
-
-    if (gameMode === 'ai' && !newWinner && !newDraw) {
-      setTimeout(() => {
-        const aiMove = getBestMove([...newBoard]);
-        if (aiMove !== -1) {
-          const aiBoard = [...newBoard];
-          aiBoard[aiMove] = 'O';
-          setBoard(aiBoard);
-          const aiWinner = checkWinner(aiBoard);
-          const aiDraw = !aiWinner && aiBoard.every(cell => cell !== null);
-          if (aiWinner) {
-            setWinLine(findWinLine(aiBoard));
-            setScores(prev => ({ ...prev, O: prev.O + 1 }));
-            // The bot won — the round's stake stays lost.
-          } else if (aiDraw) {
-            setScores(prev => ({ ...prev, draws: prev.draws + 1 }));
-            addBalance(DRAW_REFUND); // AI-mode draw refunds the entry fee.
-          }
-          setIsXTurn(true);
-        }
-      }, 300);
-    }
+    if (gameMode === 'pvp') setIsXTurn(!isXTurn);
+    setIsAiThinking(false);
+    setIsBusy(false);
   };
 
+  const handleClick = async (index: number) => {
+    if (!canPlay || board[index]) return;
+
+    const playerBoard = [...board];
+    playerBoard[index] = isXTurn ? 'X' : 'O';
+    const waitsForAi = gameMode === 'ai' && !checkWinner(playerBoard) && playerBoard.includes(null);
+    const moveStartedAt = performance.now();
+
+    setIsBusy(true);
+    if (waitsForAi) {
+      setBoard(playerBoard);
+      setIsAiThinking(true);
+    }
+
+    const nextBoard = signed ? (await send(false, { cell: index }))?.board : playerBoard;
+    if (!nextBoard) {
+      setBoard(board);
+      setIsAiThinking(false);
+      setIsBusy(false);
+      return;
+    }
+
+    if (!waitsForAi) {
+      applyMove(nextBoard);
+      return;
+    }
+
+    thinkingTimer.current = setTimeout(() => {
+      thinkingTimer.current = null;
+      if (signed) {
+        applyMove(nextBoard);
+      } else {
+        const aiBoard = [...nextBoard];
+        aiBoard[getBestMove([...nextBoard])] = 'O';
+        applyMove(aiBoard);
+      }
+    }, Math.max(0, AI_THINKING_MS - (performance.now() - moveStartedAt)));
+  };
+
+  const cannotStartRound = isBusy || roundInProgress || (gameMode === 'ai' && balance < GAME_COST);
+
   const startRound = async () => {
-    if (signed ? !await send(true,{mode:gameMode}) : gameMode === 'ai' && !deductBalance(GAME_COST)) return;
+    if (cannotStartRound) return;
+    setIsBusy(true);
+    const started = signed
+      ? await send(true, { mode: gameMode })
+      : gameMode === 'pvp' || deductBalance(GAME_COST);
+    setIsBusy(false);
+    if (!started) return;
+
     setBoard(Array(9).fill(null));
     setIsXTurn(true);
     setWinLine(null);
@@ -118,33 +138,35 @@ export default function TicTacToe() {
       const paid = gameMode === 'ai' && winner === 'X';
       return `${winner} Wins! 🎉${paid ? ` +$${WIN_PAYOUT}` : ''}`;
     }
-    if (isDraw) return `It's a Draw!${gameMode === 'ai' ? ` +$${DRAW_REFUND} refunded` : ''}`;
+    if (isDraw) return `It's a Draw!${gameMode === 'ai' ? ` $${DRAW_REFUND} refunded` : ''}`;
     if (gameMode === 'ai') {
-      return isXTurn ? "Your Turn (X)" : "AI Thinking...";
+      return isAiThinking ? "AI is thinking…" : "Your Turn (X)";
     }
     return `${isXTurn ? "X" : "O"}'s Turn`;
   };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
-      <div className="bg-dark-card/90 backdrop-blur-sm border border-cyan-500/20 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-md w-full lg:max-w-5xl lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+      <div className="p-4 sm:p-6 max-w-md w-full lg:max-w-5xl lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
         <div className="lg:col-start-1 lg:row-start-1">
-          <div className="flex gap-2 mb-4 justify-center">
+          <div className="flex gap-2 mb-10 justify-center">
             <button
+              disabled={isBusy}
               onClick={() => { setGameMode('ai'); resetAll(); }}
-              className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                gameMode === 'ai' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
+              className={`inline-flex hover:bg-dark-surface cursor-pointer items-center min-h-11 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                gameMode === 'ai' ? 'bg-cyan-500 hover:bg-cyan-500! text-black' : ' text-gray-400'
               }`}
             >
-              🤖 vs AI
+               vs AI
             </button>
             <button
+              disabled={isBusy}
               onClick={() => { setGameMode('pvp'); resetAll(); }}
-              className={`inline-flex items-center min-h-11 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                gameMode === 'pvp' ? 'bg-cyan-500 text-black' : 'bg-dark-surface text-gray-400 border border-cyan-500/20'
+              className={`inline-flex hover:bg-dark-surface cursor-pointer items-center min-h-11 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                gameMode === 'pvp' ? 'bg-cyan-500 hover:bg-cyan-500! text-black' : ' text-gray-400'
               }`}
             >
-              👥 vs Player
+               vs Player
             </button>
           </div>
 
@@ -166,7 +188,7 @@ export default function TicTacToe() {
 
         <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <div className="text-center mb-3 sm:mb-4">
-            <p className={`text-base sm:text-lg font-bold ${winner ? 'text-green-400' : isDraw ? 'text-cyan-400' : 'text-white'}`}>
+            <p role="status" className={`text-base sm:text-lg font-bold ${winner ? 'text-green-400' : isDraw ? 'text-cyan-400' : 'text-white'}`}>
               {getStatus()}
             </p>
           </div>
@@ -179,9 +201,9 @@ export default function TicTacToe() {
                 <button
                   key={index}
                   onClick={() => handleClick(index)}
-                  disabled={!isGameActive || Boolean(cell) || Boolean(winner) || isDraw}
+                  disabled={!canPlay || Boolean(cell)}
                   className={`aspect-square rounded-lg sm:rounded-xl text-3xl sm:text-4xl font-black flex items-center justify-center transition-all duration-200
-                    ${!cell && !winner && !isDraw ? 'hover:bg-green-500/10 cursor-pointer' : 'cursor-default'}
+                    ${canPlay && !cell ? 'hover:bg-green-500/10 cursor-pointer' : 'cursor-default'}
                     ${isWinCell ? 'bg-green-500/20 border-2 border-green-500/50 scale-105' : 'bg-dark-surface border border-green-500/20'}
                   `}
                 >
@@ -199,13 +221,14 @@ export default function TicTacToe() {
         <div className="flex gap-2 sm:gap-3 lg:col-start-1 lg:row-start-2 lg:self-start">
           <GameStartButton
             onClick={startRound}
-            disabled={gameMode === 'ai' && balance < GAME_COST}
+            disabled={cannotStartRound}
             className="w-auto min-w-0 flex-1"
           >
             <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
             {gameMode === 'pvp' ? (isGameActive ? 'New Match' : 'Start Match') : balance >= GAME_COST ? `New Round (-$${GAME_COST})` : 'Not Enough Credits'}
           </GameStartButton>
           <button
+            disabled={isBusy}
             onClick={resetAll}
             className="bg-dark-surface border border-cyan-500/30 text-cyan-400 font-semibold py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl hover:bg-cyan-500/10 transition-colors text-sm sm:text-base"
           >

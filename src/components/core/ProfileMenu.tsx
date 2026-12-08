@@ -103,9 +103,11 @@ export const ProfileMenu = () => {
               <p className="font-display font-semibold text-base leading-tight truncate">
                 {username}
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                {isSignedIn ? 'Signed in' : 'Guest trial — $50 balance'}
-              </p>
+              {!isSignedIn && (
+                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                  Guest trial — $50 balance
+                </p>
+              )}
             </div>
             <p className="font-mono font-bold text-sm text-emerald-300 tabular-nums shrink-0">
               ${balance.toFixed(2)}
@@ -152,9 +154,6 @@ export const ProfileMenu = () => {
           >
             <LogoutIcon className="w-4 h-4" />
             Log out
-            <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-              8s undo
-            </span>
           </DropdownMenuItem>
         ) : (
           <>

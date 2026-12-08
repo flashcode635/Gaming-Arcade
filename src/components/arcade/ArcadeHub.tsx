@@ -126,7 +126,7 @@ export default function ArcadeHub() {
             <dl className="grid w-full backdrop-blur-xs max-w-md shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-white/6 bg-white/2 lg:w-auto">
               {[
                 { label: 'Cabinets', value: '06' },
-                { label: 'Per play', value: '$1' },
+                { label: 'Paid games from', value: '$1' },
                 { label: 'Top payout', value: '10×' },
               ].map((stat, index) => (
                 <div
@@ -178,11 +178,6 @@ export default function ArcadeHub() {
               <p className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${sessionTone}`}>
                 {sessionLabel}
               </p>
-            </div>
-
-            <div className="relative hidden sm:block">
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">Entry</p>
-              <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-zinc-300">−$1.00</p>
             </div>
 
             <div className="relative ml-auto flex w-full items-center gap-2 sm:w-auto">
