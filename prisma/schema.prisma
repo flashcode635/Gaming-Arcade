@@ -18,8 +18,13 @@ model User {
   lastLoginAt      DateTime?
   balanceUpdatedAt DateTime?
 
-  wallet   Wallet?
-  gameRuns GameRun[]
+  wallet            Wallet?
+  plinkoRounds      PlinkoRound[]
+  sudokuRounds      SudokuRound[]
+  ticTacToeRounds   TicTacToeRound[]
+  snakeRounds       SnakeRound[]
+  memoryMatchRounds MemoryMatchRound[]
+  minesweeperRounds MinesweeperRound[]
 
   @@map("users")
 }
@@ -51,16 +56,19 @@ model WalletEntry {
   id          String          @id @default(auto()) @map("_id") @db.ObjectId
   walletId    String          @db.ObjectId
   wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  gameRunId   String?         @db.ObjectId
-  gameRun     GameRun?        @relation(fields: [gameRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  /// New ledger entries identify the game-specific collection and round.
+  roundGame   String?
+  roundId     String?         @db.ObjectId
   eventKey    String
   kind        WalletEntryKind
   amountUnits BigInt
+  /// Wallet balance right after this entry. Null on entries written before this field existed.
+  balanceAfterUnits BigInt?
   createdAt   DateTime        @default(now())
 
   @@unique([walletId, eventKey])
+  @@index([roundGame, roundId])
   @@index([walletId, createdAt(sort: Desc), id(sort: Desc)])
-  @@index([gameRunId])
   @@map("wallet_entries")
 }
 
@@ -70,41 +78,194 @@ enum GameRunStatus {
   ABANDONED
 }
 
-/// One play session or round. gameSlug uses the application's game registry.
-model GameRun {
-  id            String        @id @default(auto()) @map("_id") @db.ObjectId
-  userId        String        @db.ObjectId
-  user          User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  gameSlug      String
-  requestId     String
-  rulesVersion  Int
-  status        GameRunStatus @default(IN_PROGRESS)
-  startedAt     DateTime      @default(now())
-  endedAt       DateTime?
-  /// Game-specific results, validated by the server against the applicable rules version.
-  result        Json?
-  walletEntries WalletEntry[]
-  plinkoRound   PlinkoRound?
-
-  @@unique([userId, gameSlug, requestId])
-  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
-  @@index([userId, gameSlug, startedAt(sort: Desc), id(sort: Desc)])
-  @@map("game_runs")
-}
-
 enum PlinkoMove {
   L
   R
 }
 
-/// Replay data for a Plinko run. Stake and payout are recorded in the wallet ledger.
-model PlinkoRound {
-  id                       String       @id @default(auto()) @map("_id") @db.ObjectId
-  gameRunId                String       @unique @db.ObjectId
-  gameRun                  GameRun      @relation(fields: [gameRunId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  slotIndex                Int
-  multiplierBasisPoints    Int
-  path                     PlinkoMove[]
+type PlinkoState {
+  slotIndex  Int
+  multiplier Float
+  path       PlinkoMove[]
+}
 
-  @@map("plinko_rounds")
+model PlinkoRound {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String        @db.ObjectId
+  user         User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime      @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        PlinkoState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, status, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("plinko_game_rounds")
+}
+
+type SudokuState {
+  puzzle   Json
+  solution Json
+  board    Json
+  history  Json
+  errors   Int
+  pausedAt Float
+  expires  Float
+}
+
+model SudokuRound {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String        @db.ObjectId
+  user         User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime      @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        SudokuState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("sudoku_rounds")
+}
+
+type TicTacToeState {
+  board Json
+  mode  String
+  turn  String
+}
+
+model TicTacToeRound {
+  id           String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String         @db.ObjectId
+  user         User           @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime       @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        TicTacToeState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("tic_tac_toe_rounds")
+}
+
+type SnakeState {
+  snake Int[]
+  food  Int
+  dir   String
+  steps Int
+  born  Float
+}
+
+model SnakeRound {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String        @db.ObjectId
+  user         User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime      @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        SnakeState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("snake_rounds")
+}
+
+type MemoryMatchState {
+  cards   Int[]
+  matched Int[]
+  first   Int
+  moves   Int
+}
+
+model MemoryMatchRound {
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String           @db.ObjectId
+  user         User             @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime         @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        MemoryMatchState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("memory_match_rounds")
+}
+
+type MinesweeperState {
+  mines Int[]
+  seen  Int[]
+  cost  Int
+}
+
+model MinesweeperRound {
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String           @db.ObjectId
+  user         User             @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  requestId    String
+  rulesVersion Int
+  status       GameRunStatus
+  startedAt    DateTime         @default(now())
+  endedAt      DateTime?
+  /// Stake charged when the round started, and total paid out so far (null on pre-existing rounds).
+  betUnits     BigInt?
+  payoutUnits  BigInt?
+  settledAt    DateTime?
+  sequence     Int
+  lastKey      String
+  view         Json
+  state        MinesweeperState
+
+  @@unique([userId, requestId])
+  @@index([status, startedAt])
+  @@index([userId, startedAt(sort: Desc), id(sort: Desc)])
+  @@map("minesweeper_rounds")
 }

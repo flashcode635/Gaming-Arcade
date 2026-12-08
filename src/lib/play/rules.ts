@@ -46,6 +46,7 @@ export function start(game: string, input: Record<string, unknown>) {
       break;
     }
     case 'memory':
+      cost = 0;
       state = {
         cards: shuffled(Array.from({ length: 16 }, (_, i) => i % 8)),
         matched: [] as number[],
@@ -124,7 +125,6 @@ export function move(state: State, input: Record<string, unknown>) {
       if (state.cards[state.first] === state.cards[card]) state.matched.push(state.first, card);
       state.first = -1;
       done = state.matched.length === 16;
-      if (done) payout = state.moves === 8 ? 700 : 200;
     }
   } else if ('turn' in state && state.turn && state.mode) {
     const cell = index(input.cell, 9);

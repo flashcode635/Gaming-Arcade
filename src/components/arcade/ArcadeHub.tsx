@@ -133,12 +133,12 @@ export default function ArcadeHub() {
                   key={stat.label}
                   className={`px-4 py-3 ${index > 0 ? 'border-l border-white/6' : ''}`}
                 >
+                  <dd className="mt-1 font-display text-4xl font-semibold text-zinc-200">
+                    {stat.value}
+                  </dd>
                   <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-500">
                     {stat.label}
                   </dt>
-                  <dd className="mt-1 font-display text-sm font-semibold text-zinc-200">
-                    {stat.value}
-                  </dd>
                 </div>
               ))}
             </dl>
@@ -226,16 +226,16 @@ export default function ArcadeHub() {
         <section id="cabinets" className="mt-10 scroll-mt-24 sm:mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/6 pb-4">
             <div>
-              <p className="font-mono max-w-fit backdrop-blur-xs text-[10px] uppercase tracking-[0.24em] text-zinc-300">
+              {/* <p className="font-mono max-w-fit backdrop-blur-xs text-[10px] uppercase tracking-[0.24em] text-zinc-300">
                 The floor
-              </p>
+              </p> */}
               <h2 className="mt-1.5 font-display text-xl max-w-fit backdrop-blur-xs font-semibold tracking-tight text-white sm:text-2xl">
                 All cabinets
               </h2>
             </div>
-            <p className="max-w-fit backdrop-blur-xs font-mono text-[11px] text-zinc-500">
+            {/* <p className="max-w-fit backdrop-blur-xs font-mono text-[11px] text-zinc-500">
               06 games <span className="px-1 text-zinc-700">·</span> $1 entry
-            </p>
+            </p> */}
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">

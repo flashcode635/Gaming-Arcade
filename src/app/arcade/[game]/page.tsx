@@ -53,5 +53,5 @@ export default async function GamePage({
   if (!isGameType(game)) notFound();
 
   const Game = GAME_COMPONENTS[game];
-  return <PlayerGame><Game /></PlayerGame>;
+  return <PlayerGame game={game}><Game /></PlayerGame>;
 }

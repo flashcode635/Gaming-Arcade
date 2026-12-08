@@ -1,8 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { authenticatedPlayer } from '@/lib/player-session';
 import { getPrisma } from '@/lib/prisma';
-import { loadWallet } from '@/lib/play/wallet';
+import { applyWalletDelta, loadWallet } from '@/lib/play/wallet';
 import { InvalidMove, requireMove, start, move, type State } from '@/lib/play/rules';
+
+import { roundTable, saveRound } from '@/lib/play/rounds';
 
 export const runtime = 'nodejs';
 export async function POST(request: Request) {
@@ -27,102 +29,64 @@ export async function POST(request: Request) {
       try {
         const result = await getPrisma().$transaction(async (tx) => {
           const wallet = await loadWallet(tx, player.id);
-          const previous = runId
-            ? await tx.gameRun.findFirst({
-                where: { id: runId, userId: player.id, gameSlug: game },
-              })
-            : await tx.gameRun.findUnique({
-                where: {
-                  userId_gameSlug_requestId: { userId: player.id, gameSlug: game, requestId: key },
-                },
-              });
-          const saved = previous?.result as unknown as
-            | { state: State; key: string; view: Record<string, unknown>; sequence: number }
-            | undefined;
-          if (saved && previous && (saved.key === key || !runId))
+          const table = roundTable(tx, game);
+          const current = await table.findUnique({
+            where: runId ? { userId: player.id, id: runId } : { userId_requestId: { userId: player.id, requestId: key } },
+            select: { id: true, lastKey: true, sequence: true, status: true, rulesVersion: true, state: true, view: true, payoutUnits: true },
+          });
+          if (current && (current.lastKey === key || !runId))
             return {
-              runId: previous.id,
+              runId: current.id,
               balance: Number(wallet.balanceUnits) / 100,
-              ...saved.view,
-              sequence: saved.sequence,
+              ...(current.view as Record<string, unknown>),
+              sequence: current.sequence,
             };
           if (runId)
             requireMove(
-              previous?.status === 'IN_PROGRESS' &&
-                previous.rulesVersion === 1 &&
-                saved &&
-                saved.sequence === body.sequence,
+              current?.status === 'IN_PROGRESS' &&
+                current.rulesVersion === 1 &&
+                current.sequence === body.sequence,
             );
-          const update = runId ? move(saved!.state, input) : start(game, input);
+          const update = current ? move(current.state as State, input) : start(game, input);
           const cost = 'cost' in update ? Number(update.cost) : 0;
           if (wallet.balanceUnits < BigInt(cost)) throw new InvalidMove('Insufficient credits.');
           if (!runId && body.previousRunId) {
-            await tx.gameRun.updateMany({
-              where: {
-                id: body.previousRunId,
-                userId: player.id,
-                gameSlug: game,
-                status: 'IN_PROGRESS',
-              },
+            await table.updateMany({
+              where: { id: body.previousRunId, userId: player.id, status: 'IN_PROGRESS' },
               data: { status: 'ABANDONED', endedAt: new Date() },
             });
           }
-          const sequence = (saved?.sequence ?? -1) + 1;
-          const result = {
-            state: update.state,
-            key,
-            view: update.view,
-            sequence,
-          } as unknown as Prisma.InputJsonValue;
+          const sequence = (current?.sequence ?? -1) + 1;
           const status = update.done ? 'COMPLETED' : 'IN_PROGRESS';
-          const data = { result, status, endedAt: update.done ? new Date() : null } as const;
-          const run = previous
-            ? await tx.gameRun.update({ where: { id: previous.id }, data })
-            : await tx.gameRun.create({
-                data: {
-                  ...data,
-                  userId: player.id,
-                  gameSlug: game,
-                  requestId: key,
-                  rulesVersion: 1,
-                },
-              });
-          if (game === 'plinko' && 'path' in update.state && update.state.path) {
-            const { path, multiplier, slotIndex } = update.state;
-            await tx.plinkoRound.create({
-              data: {
-                gameRunId: run.id,
-                slotIndex,
-                path,
-                multiplierBasisPoints: Math.round(multiplier * 10000),
-              },
-            });
-          }
+          const endedAt = update.done ? new Date() : null;
+          const payoutUnits = BigInt(update.payout);
+          const run = await saveRound(tx, game, current?.id, { userId: player.id, requestId: key }, {
+            status, endedAt, sequence, lastKey: key,
+            view: update.view as Prisma.InputJsonValue,
+            payoutUnits: (current?.payoutUnits ?? BigInt(0)) + payoutUnits,
+            settledAt: endedAt,
+            ...(current ? {} : { betUnits: BigInt(cost) }),
+          }, update.state, current?.sequence);
+          const after = await applyWalletDelta(tx, wallet, payoutUnits - BigInt(cost));
           const amounts = [
-            ['GAME_CHARGE', -cost],
-            ['GAME_PAYOUT', update.payout],
+            ['GAME_CHARGE', -cost, after - payoutUnits],
+            ['GAME_PAYOUT', update.payout, after],
           ] as const;
           const entries = amounts
             .filter(([, units]) => units !== 0)
-            .map(([kind, units]) => ({
+            .map(([kind, units, balanceAfterUnits]) => ({
               walletId: wallet.id,
-              gameRunId: run.id,
+              roundGame: game,
+              roundId: run.id,
               eventKey: `${run.id}/${sequence}/${kind}`,
               kind,
               amountUnits: BigInt(units),
+              balanceAfterUnits,
             }));
           if (entries.length) await tx.walletEntry.createMany({ data: entries });
-          const delta = BigInt(update.payout - cost);
-          const updated =
-            delta !== BigInt(0)
-              ? await tx.wallet.update({
-                  where: { id: wallet.id },
-                  data: { balanceUnits: { increment: delta } },
-                })
-              : wallet;
           return {
             runId: run.id,
-            balance: Number(updated.balanceUnits) / 100,
+            balance: Number(after) / 100,
             ...update.view,
             sequence,
           };
@@ -133,7 +97,7 @@ export async function POST(request: Request) {
           attempt >= 2 ||
           !(
             error instanceof Prisma.PrismaClientKnownRequestError &&
-            ['P2034', 'P2002'].includes(error.code)
+            ['P2034', 'P2002', 'P2025'].includes(error.code)
           )
         )
           throw error;

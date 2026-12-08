@@ -23,7 +23,7 @@ return (
                   <Image
                     src={game.image}
                     alt={game.name}
-                    className="object-cover object-[10%_center] opacity-28 group-hover:opacity-49 transition-opacity"
+                    className="object-cover object-[10%_center] opacity-48 group-hover:opacity-59 transition-opacity"
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16.5vw"
                   />

@@ -5,7 +5,6 @@ import GameStartButton from '@/components/games/GameStartButton';
 
 import { useState, useEffect, useRef } from 'react';
 import { ResetIcon } from '@/assets/svg/Icons';
-import { useGameCurrency } from '@/context/GameCurrencyContext';
 
 interface Card {
   id: number;
@@ -82,10 +81,6 @@ const HornIcon = () => (
 );
 
 const ICONS = [ControllerIcon, TargetIcon, DiceIcon, TentIcon, PaletteIcon, MaskIcon, NoteIcon, HornIcon];
-const GAME_COST = 1;
-/** Registry payout promise: "Perfect bonus" — every win pays, a perfect game pays extra. */
-const MEMORY_WIN_PAYOUT = 2;
-const MEMORY_PERFECT_BONUS = 5;
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const shuffled = [...array];
@@ -106,7 +101,6 @@ const createBoard = (): Card[] => shuffleArray(createOrderedBoard());
 
 export default function MemoryGame() {
   const {signed, send} = useSavedGame('memory');
-  const { balance, addBalance, deductBalance } = useGameCurrency();
   const [cards, setCards] = useState<Card[]>(createOrderedBoard);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -169,10 +163,6 @@ export default function MemoryGame() {
         if (nextMatches === totalPairs) {
           setIsRunning(false);
           setBestScore(prev => (prev === null || moves < prev ? moves : prev));
-          // Payout: every win pays; a perfect game (only matching flips,
-          // moves === pairs) collects the extra bonus.
-          if (!signed) addBalance(MEMORY_WIN_PAYOUT);
-          if (!signed && moves === totalPairs) addBalance(MEMORY_PERFECT_BONUS);
         }
       }, 500);
       timeoutsRef.current.push(t);
@@ -188,7 +178,7 @@ export default function MemoryGame() {
       }, 1000);
       timeoutsRef.current.push(t);
     }
-  }, [flippedCards, cards, matches, moves, totalPairs, addBalance, signed]);
+  }, [flippedCards, cards, matches, moves, totalPairs]);
 
   const handleCardClick = async (id: number) => {
     if (!hasStarted || isLocked) return;
@@ -213,7 +203,7 @@ export default function MemoryGame() {
   };
 
   const resetGame = async () => {
-    if (signed ? !await send(true) : !deductBalance(GAME_COST)) return;
+    if (signed && !await send(true)) return;
     timeoutsRef.current.forEach(t => clearTimeout(t));
     timeoutsRef.current = [];
     setCards(createBoard());
@@ -255,11 +245,11 @@ export default function MemoryGame() {
             {isWon && (
           <div className="col-span-4 text-center p-3 sm:p-4 bg-green-500/10 border border-green-500/30 rounded-xl animate-pulse-neon">
             <p className="text-green-400 text-lg sm:text-xl font-bold tabular-nums">
-              You Won! +${(MEMORY_WIN_PAYOUT + (moves === totalPairs ? MEMORY_PERFECT_BONUS : 0)).toFixed(2)}
+              You Won!
             </p>
             <p className="text-green-300 text-xs sm:text-sm tabular-nums">
               Completed in {moves} moves • {formatTime(timer)}
-              {moves === totalPairs ? ' • PERFECT GAME +$5.00' : ''}
+              {moves === totalPairs ? ' • PERFECT GAME' : ''}
             </p>
           </div>
         )}
@@ -267,14 +257,13 @@ export default function MemoryGame() {
 
               <GameStartButton
                 onClick={resetGame}
-                disabled={balance < GAME_COST}
               >
                 <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                {!hasStarted ? `Start Game (-$${GAME_COST})` : balance >= GAME_COST ? `New Game (-$${GAME_COST})` : 'Not Enough Credits'}
+                {!hasStarted ? 'Start Game' : 'New Game'}
               </GameStartButton>
 
               <p className="text-gray-600 text-xs text-center mt-3">
-                Click cards to flip them. Every win pays $2.00 — a perfect game adds a $5.00 bonus.
+                Click cards to flip them and match all eight pairs.
               </p>
           </div>
         </div>

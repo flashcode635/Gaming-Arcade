@@ -92,6 +92,8 @@ src/
 │   ├── api/auth/         # signup / login / check / balance (MongoDB)
 │   ├── api/play/         # authenticated game moves and wallet settlement
 │   ├── api/plinko/       # drop / state / reset — server-authoritative backend
+│   ├── api/docs/         # Swagger UI (dev, or ENABLE_API_DOCS=true in prod)
+│   ├── api/openapi.json/ # OpenAPI spec (src/lib/openapi.ts)
 │   ├── arcade/           # hub at /arcade + games at /arcade/[game]
 │   ├── login/  signup/   # auth screens
 │   └── settings/
