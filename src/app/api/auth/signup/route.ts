@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 /**
  * POST /api/auth/signup  Body: { username, password }
  * Creates the player with a unique username.
- * Passwords are stored as scrypt(salt + hash) — never in plain text.
+ * Stores the bcrypt hash, which includes its salt.
  */
 export async function POST(request: NextRequest) {
   let body: unknown = {};
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const password = validatePassword(payload.password);
   if (!password) {
     return NextResponse.json(
-      { ok: false, error: 'Invalid password — minimum 6 characters.' },
+      { ok: false, error: 'Invalid password — minimum 6 characters and maximum 72 UTF-8 bytes.' },
       { status: 400 },
     );
   }
@@ -41,12 +41,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Username already taken.' }, { status: 409 });
     }
 
-    const { salt, hash } = await hashPassword(password);
+    const hash = await hashPassword(password);
     const createdAt = new Date();
     const startingBalance = SIGNUP_BONUS;
     const result = await userRepository.create({
       username,
-      salt,
       passwordHash: hash,
       balance: startingBalance,
       createdAt,

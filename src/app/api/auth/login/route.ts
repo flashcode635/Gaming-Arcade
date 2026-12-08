@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/auth/login  Body: { username, password }
- * Verifies the player's scrypt password hash.
+ * Verifies bcrypt hashes and legacy scrypt credentials.
  */
 export async function POST(request: NextRequest) {
   let body: unknown = {};
@@ -30,11 +30,11 @@ export async function POST(request: NextRequest) {
   try {
     const user = await userRepository.findForLogin(username);
 
-    if (!user || typeof user.salt !== 'string' || typeof user.passwordHash !== 'string') {
+    if (!user || typeof user.passwordHash !== 'string') {
       return NextResponse.json({ ok: false, error: 'Invalid username or password.' }, { status: 401 });
     }
 
-    const valid = await verifyPassword(password, user.salt, user.passwordHash);
+    const valid = await verifyPassword(password, user.passwordHash, user.salt);
     if (!valid) {
       return NextResponse.json({ ok: false, error: 'Invalid username or password.' }, { status: 401 });
     }

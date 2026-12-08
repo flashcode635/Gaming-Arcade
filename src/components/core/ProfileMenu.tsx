@@ -63,11 +63,30 @@ export const ProfileMenu = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Open player profile menu"
-        className="flex items-center gap-2 min-h-10 rounded-xl px-2.5 py-1.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+        className="flex items-center gap-2 min-h-10 rounded-xl px-2.5 py-1.5 transition-all focus:outline-none "
       >
         <span className="cursor-pointer relative shrink-0">
-          <span className="profile-avatar profile-avatar-bright w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm">
-            {username.charAt(0).toUpperCase()}
+          <span className="profile-avatar profile-avatar-bright w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm group">
+          {
+            isSignedIn ? 
+            (
+              <span>
+                <svg width="24" height="24" fill="none"
+                className="w-4 h-4 text-zinc-100 group-hover:hidden" 
+              xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 24 24">
+                  <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" />
+                  <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 15H8a4 4 0 0 0-4 4 2 2 0 0 0 2 2h12a2 2 0 0 0 2-2 4 4 0 0 0-4-4Z" fill="none" />
+                </svg>           
+                {/* thicker */}
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" 
+                className="w-4 h-4 text-zinc-100 hidden group-hover:block"
+                fill="none" viewBox="0 0 24 24">
+                  <path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z" fill="currentColor" />
+                  <path d="M8 14a5 5 0 0 0-5 5 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 5 5 0 0 0-5-5z" fill="currentColor" />
+                </svg>
+              </span>
+            ) : username.charAt(0).toUpperCase() 
+          }             
           </span>
           {/* <span
             className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#080b09] ${

@@ -299,7 +299,8 @@ export default function Minesweeper() {
                 onClick={startGame}
                 disabled={balance < betAmount}
               >
-                Start Game (-<CreditAmount amount={betAmount} />)
+                Start Game 
+                {/* (-<CreditAmount amount={betAmount} />) */}
               </GameStartButton>
             ) : !gameOver ? (
               <div className="space-y-2 sm:space-y-3">

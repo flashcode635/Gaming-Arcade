@@ -14,15 +14,15 @@ export default function SettingsPage() {
   const router = useRouter();
   const { enhancedGraphics, setEnhancedGraphics } = useSettings();
   const { isDarkMode, setIsDarkMode } = useTheme();
-  const { balance, isAuthLoaded, isSignedIn } = useGameCurrency();
+  const { balance, isAuthLoaded, isSignedIn, isLogoutPending } = useGameCurrency();
 
   // Settings are player-only: guests are sent to the login screen and come
   // back here once they have an account.
   useEffect(() => {
-    if (isAuthLoaded && !isSignedIn) {
+    if (isAuthLoaded && !isSignedIn && !isLogoutPending) {
       router.replace("/login?next=%2Fsettings");
     }
-  }, [isAuthLoaded, isSignedIn, router]);
+  }, [isAuthLoaded, isSignedIn, isLogoutPending, router]);
 
   if (!isAuthLoaded || !isSignedIn) {
     return (

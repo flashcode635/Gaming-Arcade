@@ -5,7 +5,10 @@ import { getPrisma } from './prisma';
 const lifetimeMs = 30 * 24 * 60 * 60 * 1000;
 
 function signature(username: string, expires: string, passwordHash: string) {
-  return createHmac('sha256', Buffer.from(passwordHash, 'hex'))
+  const key = /^[a-f0-9]+$/i.test(passwordHash)
+    ? Buffer.from(passwordHash, 'hex')
+    : Buffer.from(passwordHash, 'utf8');
+  return createHmac('sha256', key)
     .update(`arcade-session-v1/${username}/${expires}`)
     .digest('base64url');
 }

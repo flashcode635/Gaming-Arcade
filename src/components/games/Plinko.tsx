@@ -47,6 +47,7 @@ function drawFrame(
   { ballsRef, landEventsRef }: FrameRefs,
   now: number,
   onLand: (ball: ActiveBall) => void,
+  slotLabelSize: number,
 ) {
   ctx.clearRect(0, 0, g.width, g.height);
 
@@ -73,7 +74,7 @@ function drawFrame(
     ctx.strokeStyle = `hsla(${hue}, ${sat}%, ${light}%, 0.6)`;
     ctx.strokeRect(x, y, slotW, g.slotHeight);
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = `bold ${slotLabelSize}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(`${mult}x`, slotCenterX(i, g), y + 22);
   });
@@ -130,17 +131,17 @@ function drawFrame(
 }
 
 export default function Plinko() {
-  const { username, displayedBalance: balance, sessionBaseline } = useGameCurrency();
+  const { username, displayedBalance: balance } = useGameCurrency();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const geometryRef = useRef<BoardGeometry>(buildGeometry(520, 520));
-  const [canvasSize, setCanvasSize] = useState({ width: 520, height: 520 });
-  const sessionStart = sessionBaseline ?? balance;
+  const [canvasSize, setCanvasSize] = useState({ width: 520, height: 520, slotLabelSize: 13 });
 
   const {
     ballsRef,
     settleBall,
     landEventsRef,
     lastWin,
+    profit,
     totalDrops,
     recentRounds,
     outOfCredits,
@@ -152,12 +153,18 @@ export default function Plinko() {
     clearError,
   } = usePlinkoGame({ username, geometryRef });
 
-  // Responsive canvas size (same behaviour as the old physics version).
+  // Match Tailwind's sm breakpoint so the canvas fills the phone layout.
   useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 40rem)');
     const updateSize = () => {
-      const width = Math.min(520, window.innerWidth - 40);
-      const height = Math.min(520, window.innerHeight - 200);
-      setCanvasSize({ width: Math.max(320, width), height: Math.max(400, height) });
+      const mobile = !desktop.matches;
+      const width = Math.min(520, window.innerWidth - (mobile ? 8 : 40));
+      const height = Math.min(520, window.innerHeight - (mobile ? 176 : 200));
+      setCanvasSize({
+        width: mobile ? width : Math.max(320, width),
+        height: Math.max(400, height),
+        slotLabelSize: mobile ? 11 : 13,
+      });
     };
     updateSize();
     window.addEventListener('resize', updateSize);
@@ -185,7 +192,7 @@ export default function Plinko() {
 
     let raf = 0;
     const render = () => {
-      drawFrame(ctx, geometry, { ballsRef, landEventsRef }, Date.now(), settleBall);
+      drawFrame(ctx, geometry, { ballsRef, landEventsRef }, Date.now(), settleBall, canvasSize.slotLabelSize);
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
@@ -199,7 +206,6 @@ export default function Plinko() {
     return () => clearTimeout(timer);
   }, [error, clearError]);
 
-  const profit = balance - sessionStart;
   const lastWinColor =
     lastWin === null
       ? 'text-gray-600'
@@ -214,16 +220,16 @@ export default function Plinko() {
               : 'text-red-400';
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-2 sm:px-4 py-4 sm:py-8">
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 max-w-5xl w-full">
+    <div className="flex items-center justify-center px-1 py-2 sm:min-h-screen sm:px-4 sm:py-8">
+      <div className="flex flex-col lg:flex-row gap-2 sm:gap-6 max-w-5xl w-full">
         {/* ------------------------------ sidebar ------------------------------ */}
-        <div className="lg:w-80 w-full space-y-3 sm:space-y-4 order-2 lg:order-1">
+        <div className="lg:w-80 w-full max-sm:flex max-sm:flex-col max-sm:gap-2 sm:space-y-4 order-1 sm:order-2 lg:order-1">
           <div className="p-3 sm:p-4 rounded-xl bg-dark-card/90 backdrop-blur-sm border border-green-500/30 neon-glow">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-wider">Balance</p>
+                <p className="text-gray-500 text-[9px] sm:text-xs uppercase tracking-wider">Balance</p>
                 <p
-                  className={`text-2xl sm:text-3xl font-black font-mono tabular-nums ${
+                  className={`text-xl sm:text-3xl font-black font-mono tabular-nums ${
                     balance < 10 ? 'text-red-400' : balance < 30 ? 'text-yellow-400' : 'text-green-400'
                   }`}
                 >
@@ -231,10 +237,10 @@ export default function Plinko() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-wider">Profit</p>
+                <p className="text-gray-500 text-[9px] sm:text-xs uppercase tracking-wider">Profit</p>
                 <p
-                  className={`text-lg sm:text-xl font-bold font-mono tabular-nums ${
-                    profit > 0 ? 'text-green-400' : profit < 0 ? 'text-red-400' : 'text-gray-400'
+                  className={`text-base sm:text-xl font-bold font-mono tabular-nums ${
+                    profit > 0 ? 'text-green-400' : 'text-gray-400'
                   }`}
                 >
                   {profit > 0 ? '+' : ''}
@@ -247,7 +253,7 @@ export default function Plinko() {
             </p> */}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="hidden sm:grid grid-cols-3 gap-3">
             <div className="bg-dark-card/90 rounded-lg p-2 sm:p-3 text-center border border-green-500/10">
               <p className="text-gray-500 text-[10px] sm:text-xs">Drops</p>
               <p className="text-white font-bold text-base sm:text-lg tabular-nums">{totalDrops}</p>
@@ -290,7 +296,7 @@ export default function Plinko() {
             </div>
           )} */}
 
-          <div className="space-y-2 sm:space-y-3">
+          <div className="max-sm:order-first sm:space-y-3">
             <GameStartButton
               onClick={() => void drop()}
               disabled={!canDrop}
@@ -309,13 +315,13 @@ export default function Plinko() {
                 </>
               )}
             </GameStartButton>
-            <button
+            {/* <button
               onClick={() => void reset()}
               className="w-full bg-dark-card/90 border border-green-500/30 text-green-400 font-semibold py-2.5 sm:py-3 rounded-xl hover:bg-green-500/10 transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
             >
               <ResetIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>Reset Game</span>
-            </button>
+            </button> */}
           </div>
 
           {error && (
@@ -341,15 +347,15 @@ export default function Plinko() {
         </div>
 
         {/* ------------------------------ board ------------------------------ */}
-        <div className="flex-1 flex flex-col items-center justify-center order-1 lg:order-2 gap-2">
+        <div className="flex-1 flex flex-col items-center justify-center order-2 sm:order-1 lg:order-2 gap-2">
           <canvas
             ref={canvasRef}
-            className="rounded-xl border border-green-500/20 bg-black max-w-full"
+            className="sm:rounded-xl sm:border sm:border-green-500/20 bg-black max-w-full"
             style={{ maxWidth: '100%', height: 'auto' }}
           />
-          <p className="text-[11px] text-gray-500 text-center">
+          {/* <p className="text-[11px] text-gray-500 text-center">
             Outcome is decided by the server (weighted CSPRNG) — the client only replays the returned path.
-          </p>
+          </p> */}
         </div>
       </div>
     </div>

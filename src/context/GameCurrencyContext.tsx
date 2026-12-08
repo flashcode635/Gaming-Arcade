@@ -14,6 +14,7 @@ interface GameCurrencyContextType {
   isAuthLoaded: boolean;
   /** False while browsing in guest trial mode. */
   isSignedIn: boolean;
+  isLogoutPending: boolean;
   token?: string;
   addBalance: (amount: number) => void;
   deductBalance: (amount: number) => boolean;
@@ -74,6 +75,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
     isAuthLoaded: false,
   });
   const [token, setToken] = useState<string>();
+  const [isLogoutPending, setIsLogoutPending] = useState(false);
   const [plinkoDisplayOffset, setPlinkoDisplayOffset] = useState(0);
   const balanceRef = useRef(TRIAL_BALANCE);
   const usernameRef = useRef(GUEST_NAME);
@@ -156,6 +158,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
       pendingLogoutRef.current = null;
     }
     clearLogoutSnapshot();
+    setIsLogoutPending(false);
   }, []);
 
   const setUsername = useCallback((name: string) => {
@@ -213,11 +216,9 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
       // Undo remains available in memory when storage is unavailable.
     }
     enterGuestMode();
+    setIsLogoutPending(true);
 
-    const timer = setTimeout(() => {
-      pendingLogoutRef.current = null;
-      clearLogoutSnapshot();
-    }, LOGOUT_UNDO_MS);
+    const timer = setTimeout(cancelPendingLogout, LOGOUT_UNDO_MS);
     pendingLogoutRef.current = { timer, snapshot };
   }, [cancelPendingLogout, enterGuestMode, token]);
 
@@ -258,7 +259,7 @@ export function GameCurrencyProvider({ children }: { children: ReactNode }) {
 
   return (
     <GameCurrencyContext.Provider
-      value={{ displayedBalance: balance + plinkoDisplayOffset, setPlinkoDisplayOffset, token, balance, sessionBaseline, username, isAuthLoaded, isSignedIn, addBalance, deductBalance, setBalance, setUsername, loginUser, beginLogout, undoLogout }}
+      value={{ displayedBalance: balance + plinkoDisplayOffset, setPlinkoDisplayOffset, token, balance, sessionBaseline, username, isAuthLoaded, isSignedIn, isLogoutPending, addBalance, deductBalance, setBalance, setUsername, loginUser, beginLogout, undoLogout }}
     >
       {children}
     </GameCurrencyContext.Provider>

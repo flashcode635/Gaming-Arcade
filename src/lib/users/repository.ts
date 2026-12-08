@@ -10,7 +10,6 @@ export interface LoginUser {
 
 export interface NewUser {
   username: string;
-  salt: string;
   passwordHash: string;
   balance: number;
   createdAt: Date;
